@@ -227,33 +227,43 @@
 
         <!-- 4 · Use AI -->
         <section class="panel view" data-view="use" hidden>
-          <div class="use-grid">
-            <div class="playground">
-              <div id="chat" class="chat" aria-live="polite"></div>
-              <div id="suggestion" class="suggestions"></div>
-              <form id="ask-form" class="ask">
-                <input class="input" id="ask" placeholder="Ask the shared battery intelligence…" autocomplete="off">
-                <button class="button button--primary" type="submit">Ask</button>
-              </form>
-            </div>
-
-            <aside class="access">
-              <div class="card__head"><h2>API &amp; MCP</h2><span class="pill">Demo · not live</span></div>
-              <div class="key">
-                <span class="key__label">API key</span>
-                <div class="key__row">
-                  <code id="api-key">No key yet</code>
-                  <button id="key-copy" class="button button--quiet button--sm" type="button" hidden>Copy</button>
-                </div>
-                <button id="key-new" class="button button--secondary" type="button">Generate key</button>
+          <div class="assistant">
+            <header class="assistant__head">
+              <div>
+                <h2>Battery intelligence</h2>
+                <p class="muted small">Shared model trained by all 4 members · raw data stays with each company</p>
               </div>
-              <ul id="endpoints" class="endpoints"></ul>
-              <div class="snippet">
-                <div class="snippet__head"><span>MCP config</span><button id="mcp-copy" class="button button--quiet button--sm" type="button">Copy</button></div>
-                <pre><code id="mcp-config"></code></pre>
+              <button id="access-open" class="button button--secondary" type="button" aria-haspopup="dialog">API &amp; MCP</button>
+            </header>
+            <div id="chat" class="chat" aria-live="polite"></div>
+            <div id="suggestion" class="suggestions"></div>
+            <form id="ask-form" class="composer">
+              <textarea class="composer__input" id="ask" rows="1" placeholder="Ask about battery degradation across the supply chain…" aria-label="Message"></textarea>
+              <div class="composer__bar">
+                <span class="composer__hint">Enter to send · Shift + Enter for a new line · illustrative output</span>
+                <button id="ask-send" class="composer__send" type="submit" aria-label="Send" disabled>↑</button>
               </div>
-            </aside>
+            </form>
           </div>
+          <dialog id="access" class="dialog" aria-labelledby="access-title">
+              <div class="access">
+                <div class="card__head"><h2 id="access-title">API &amp; MCP</h2><span class="pill">Demo · not live</span><button id="access-close" class="button button--quiet icon-button" type="button" aria-label="Close">✕</button></div>
+                <p class="muted small">Call the shared model from your own systems or connect it to an AI assistant over MCP.</p>
+                <div class="key">
+                  <span class="key__label">API key</span>
+                  <div class="key__row">
+                    <code id="api-key">No key yet</code>
+                    <button id="key-copy" class="button button--quiet button--sm" type="button" hidden>Copy</button>
+                  </div>
+                  <button id="key-new" class="button button--secondary" type="button">Generate key</button>
+                </div>
+                <ul id="endpoints" class="endpoints"></ul>
+                <div class="snippet">
+                  <div class="snippet__head"><span>MCP config</span><button id="mcp-copy" class="button button--quiet button--sm" type="button">Copy</button></div>
+                  <pre><code id="mcp-config"></code></pre>
+                </div>
+              </div>
+          </dialog>
         </section>
 
 

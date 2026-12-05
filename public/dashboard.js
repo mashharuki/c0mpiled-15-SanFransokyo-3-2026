@@ -1243,11 +1243,13 @@ function renderSuggestions() {
       return chip;
     }),
   );
-  if (!$("chat").children.length) {
+  const empty = !$("chat").querySelector(".msg");
+  $("suggestion").hidden = !empty;
+  if (empty && !$("chat").children.length) {
     $("chat").append(
       node(
         "p",
-        "Ask the shared model about battery degradation across the supply chain.",
+        "What would you like to know about your batteries?",
         "chat__hint",
       ),
     );
@@ -1283,6 +1285,9 @@ function answerFor(question) {
 async function ask(question) {
   const chat = $("chat");
   chat.querySelector(".chat__hint")?.remove();
+  $("suggestion").hidden = true;
+  asking = true;
+  syncSend();
   chat.append(node("div", question, "msg msg--user"));
   const reply = node("div", undefined, "msg msg--ai");
   const body = node("p", "", "msg__text");
@@ -1312,6 +1317,25 @@ async function ask(question) {
     ),
   );
   chat.scrollTop = chat.scrollHeight;
+  asking = false;
+  syncSend();
+}
+
+let asking = false;
+
+// The composer grows with its text, like a chat app.
+function syncSend() {
+  const input = $("ask");
+  input.style.height = "auto";
+  input.style.height = `${input.scrollHeight}px`;
+  $("ask-send").disabled = asking || !input.value.trim();
+}
+
+function submitQuestion() {
+  const question = $("ask").value.trim();
+  if (!question || asking) return;
+  $("ask").value = "";
+  ask(question);
 }
 
 const apiBase = "https://api.meridian.example/v1";
@@ -1513,10 +1537,19 @@ function boot() {
   });
   $("ask-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const question = $("ask").value.trim();
-    if (!question) return;
-    $("ask").value = "";
-    ask(question);
+    submitQuestion();
+  });
+  $("ask").addEventListener("input", syncSend);
+  $("ask").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      submitQuestion();
+    }
+  });
+  $("access-open").addEventListener("click", () => $("access").showModal());
+  $("access-close").addEventListener("click", () => $("access").close());
+  $("access").addEventListener("click", (event) => {
+    if (event.target === $("access")) $("access").close();
   });
   $("key-new").addEventListener("click", () => {
     demo.apiKey = `mrd_test_${randomHex(16)}`;
