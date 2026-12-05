@@ -24,7 +24,9 @@ export default defineConfig({
   description:
     "Programmable IP for Co-Evolving AI — shared supply-chain intelligence with private verification and contribution-based royalties.",
   base,
-  head: [["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }]],
+  head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
+  ],
   cleanUrls: true,
   async buildEnd({ outDir }) {
     const target = join(outDir, "app");
