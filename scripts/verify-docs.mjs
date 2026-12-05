@@ -6,11 +6,17 @@ const dist = new URL("../docs/.vitepress/dist/", import.meta.url);
 const diagramPath = "diagrams/software-factory.svg";
 const demoTarget = "./setup#run-the-local-demo";
 const base = process.env.DOCS_BASE || "/";
-const [home, diagram, legacyDemo, setup, dashboard] = await Promise.all(
-  ["index.html", diagramPath, "demo.html", "setup.html", "app/index.html"].map(
-    (path) => readFile(new URL(path, dist), "utf8"),
-  ),
-);
+const [home, factory, diagram, legacyDemo, setup, dashboard] =
+  await Promise.all(
+    [
+      "index.html",
+      "factory.html",
+      diagramPath,
+      "demo.html",
+      "setup.html",
+      "app/index.html",
+    ].map((path) => readFile(new URL(path, dist), "utf8")),
+  );
 
 assert.match(
   home,
@@ -18,12 +24,12 @@ assert.match(
   "The homepage must declare English",
 );
 
-const diagramImage = home
+const diagramImage = factory
   .match(/<img\b[^>]*>/g)
   ?.find((tag) => tag.includes(`src="${base}${diagramPath}"`));
 assert.ok(
   diagramImage,
-  "The homepage must show the diagram under the Pages base path",
+  "The Software Factory page must show the diagram under the Pages base path",
 );
 assert.match(
   diagramImage,

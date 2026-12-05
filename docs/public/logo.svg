@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <title>Converge</title>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#0d1721" stroke="#263c4b" stroke-width="1.25"/>
+  <path d="M9.5 9.5C14 9.5 14.8 16 19.2 16" stroke="#68e4c2" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M9.5 22.5C14 22.5 14.8 16 19.2 16" stroke="#efbd82" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M18.6 16H23.6" stroke="#f0f5f8" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="8.5" cy="9.5" r="2.2" fill="#68e4c2"/>
+  <circle cx="8.5" cy="22.5" r="2.2" fill="#efbd82"/>
+  <circle cx="24" cy="16" r="2.5" fill="#f0f5f8"/>
+</svg>

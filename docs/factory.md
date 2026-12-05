@@ -1,4 +1,16 @@
-# Development process
+# Software Factory · How we built Converge
+
+The Software Factory links every Converge release to its requirements, implementation, automated checks, and verification evidence.
+
+![Four stages of the Converge Software Factory. Specify acceptance criteria with Spec Kit, build and review with Codex and gstack, verify in GitHub Actions, and publish the documentation to GitHub Pages. After a failed check, reproduce the failure, record the fix, and run the checks again.](/diagrams/software-factory.svg)
+
+[Open the full-size diagram (editable Draw.io SVG)](/diagrams/software-factory.svg)
+
+## What we improved
+
+- **Requirements tied to tests.** Follow each requirement ID to the scenario that exercises it and the observed result. [Product verification](evidence/programmable-ip.md)
+- **A proof failure turned into a regression check.** The first Ubuntu run exposed a proof setup failure. We corrected the parameter size and verified proof generation from an empty cache. [Private inference evidence](evidence/private-inference.md#failures-and-fixes)
+- **Documentation checked before it goes live.** The build checks internal links, applies the Pages URL prefix, and verifies the diagram and demo redirect. [Publishing evidence](evidence/pages.md)
 
 ## From requirement to release
 
@@ -42,4 +54,4 @@ Run `npm run verify` for static checks, product tests, and documentation verific
 | CRS           | Common reference string. The prover and verifier use these public parameters, which can be cached for an offline audit.                                                          |
 | Shapley value | The average change in score when a contributor joins every possible ordering of contributors. Converge uses it to calculate contribution shares.                                 |
 
-[Engineering evidence](evidence/index.md)
+[Engineering evidence](evidence/index.md) · [Back to Product overview](index.md)

@@ -146,9 +146,8 @@ section,
   display: block;
   width: 32px;
   height: 32px;
-  border: 1px solid #3a6b6b;
   border-radius: 8px;
-  background: #10282e;
+  flex-shrink: 0;
 }
 .brand-mark i,
 .topology__core i {
