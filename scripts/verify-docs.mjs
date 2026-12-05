@@ -70,6 +70,18 @@ assert.match(
   /<meta name="converge-api" content="none">/,
   "The Pages dashboard must declare that its API is unavailable",
 );
+for (const id of ["data", "payments"]) {
+  assert.ok(
+    home.includes(`src="${base}flows/${id}.png"`),
+    `Missing ${id} flow preview`,
+  );
+  const animation = await readFile(new URL(`flows/${id}.gif`, dist));
+  assert.equal(animation.toString("ascii", 0, 6), "GIF89a");
+}
+assert.ok(
+  home.includes("Fictional scenario."),
+  "Label the flow examples on the overview",
+);
 const dashboardScript = await readFile(new URL("app/dashboard.js", dist));
 const hash = createHash("sha256")
   .update(dashboardScript)
