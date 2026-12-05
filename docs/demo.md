@@ -4,7 +4,7 @@ Meridian is a prototype that allocates usage fees based on how much each organiz
 
 ## 90-second walkthrough
 
-1. **Compare evaluations.** Open Meridian, select **Equipment Failure**, and compare **Model V1** and **Model V2**. Accuracy rises from 80.8% to 85.8% on the same 240 synthetic cases. Forge Industries' share of the contributor pool rises from 27.48% to 50.58%. Open **All coalition scores** to inspect the calculation. [Open the local evaluation](http://127.0.0.1:4173/#evaluation)
+1. **Compare evaluations.** Open Meridian, select **Equipment Failure**, and compare **Model V1** and **Model V2**. Accuracy rises from 80.8% to 85.8% on the same 240 synthetic cases. Forge Industries' share of the contributor pool rises from 27.48% to 50.58%. Open **All coalition scores** to inspect the calculation. [Open the local evaluation](http://127.0.0.1:4173/home#evaluation)
 2. **Record usage.** With V1 active, open **Usage** and select **Arc Motors**, **Bearing wear**, and **1 unit**. The simulated $100 charge splits into $20 for compute, $15 for the platform, and $65 for contributors. The receipt shows the VOPRF match and UltraHonk inference proof verification. Select **Unmatched record** to trigger a match failure, or **Demo Visitor** to trigger a license denial. The settlement count stays the same in both cases.
 3. **Change the model version.** In **Evaluation**, select **V2** and click **Activate selected version**. Repeat the licensed prediction and inspect the V2 allocation.
 4. **Audit the results.** In **Audit**, select the V1 receipt to inspect the original evaluation and allocation. Click **Verify integrity** to check the PSI receiver signature, ZK inference proof, hash chain, and settlement. Click **Export audit JSON** to download the evidence.
