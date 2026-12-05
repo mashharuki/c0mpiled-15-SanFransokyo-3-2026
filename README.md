@@ -2,12 +2,7 @@
 
 > Co-develop AI across organizations without sharing raw data — measure each contributor's impact per capability & model version, prove predictions privately, and settle exact-cent royalties automatically.
 
-**Try the backend-backed demo** (reviewer login required)
-
-1. [Train a candidate on AWS](https://meridian-review.mashharuki.com/train). Choose the data sources and compare benchmark results and contribution shares across runs.
-2. [Run a private prediction and verify its receipt](https://meridian-review.mashharuki.com/evaluation). Use a published model to test a private match, inspect the simulated payout, and verify the audit ledger. Training a candidate does not publish it.
-
-The [live workspace](https://meridian-review.mashharuki.com/home) loads published capabilities, receipts and candidate history from the reviewer API. The [public product simulation](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/app/) illustrates uploads, invitations, chat and API keys using browser-local examples. 🌐 [Product overview](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/) · 🏭 [Software Factory](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/factory)
+🌐 [Product overview](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/) · 🏭 [Software Factory](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/factory) · 🚀 [Public product simulation](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/app/)
 
 ## 🧩 The Problem
 
@@ -52,6 +47,15 @@ We built Converge using a repeatable **Software Factory** pipeline so every feat
 4. **Traceable publishing:** Only verified `main` commits publish to GitHub Pages, with every requirement linked directly to reproducible logs in [docs/evidence/](docs/evidence/index.md) and the [Software Factory walkthrough](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/factory).
 
 ## 🚀 Quick Start
+
+### Try the backend-backed demo (reviewer login required)
+
+1. [Train a candidate on AWS](https://meridian-review.mashharuki.com/train). Choose the data sources and compare benchmark results and contribution shares across runs.
+2. [Run a private prediction and verify its receipt](https://meridian-review.mashharuki.com/evaluation). Use a published model to test a private match, inspect the simulated payout, and verify the audit ledger. Training a candidate does not publish it.
+
+The [live workspace](https://meridian-review.mashharuki.com/home) loads published capabilities, receipts and candidate history from the reviewer API. The [public product simulation](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/app/) illustrates uploads, invitations, chat and API keys using browser-local examples.
+
+### Run locally
 
 Requires **Node.js ≥ 22.12** and **pnpm 10.33.0**.
 
