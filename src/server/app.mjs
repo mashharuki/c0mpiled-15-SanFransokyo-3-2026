@@ -543,9 +543,9 @@ const staticTypes = new Map([
 
 async function serveAsset(pathname, response) {
   const aliases = {
-    "/": "dashboard.html",
-    "/dashboard": "dashboard.html",
-    "/home": "dashboard.html",
+    "/": "live.html",
+    "/dashboard": "live.html",
+    "/home": "live.html",
     "/evaluation": "index.html",
     "/train": "train.html",
   };
