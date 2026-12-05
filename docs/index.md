@@ -2,7 +2,7 @@
 
 Converge uses each organization's measured AI contribution to allocate simulated fees. The Software Factory links each release to its requirements, code, and test evidence.
 
-<a href="./app/" target="_self"><strong>Open the live dashboard</strong></a> to explore synthetic projects and sample contribution scores. For backend proof verification, [run the evaluation app locally](setup.md#run-the-local-demo).
+[Open the authenticated live demo](https://meridian-review.mashharuki.com/home) to run PSI, generate an inference proof, and inspect the receipt on AWS. You can also <a href="./app/" target="_self">explore the simulated dashboard</a> or [run the evaluation app locally](setup.md#run-the-local-demo).
 
 <FlowArchitecture />
 

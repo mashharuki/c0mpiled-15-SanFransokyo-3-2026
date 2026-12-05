@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const dist = new URL("../docs/.vitepress/dist/", import.meta.url);
@@ -60,10 +61,18 @@ assert.ok(
 );
 assert.match(
   dashboard,
-  /<script\b[^>]*src="dashboard\.js(?:\?v=[0-9a-f]{10})?"/,
-  "The live dashboard must load its script",
+  /<meta name="converge-api" content="none">/,
+  "The Pages dashboard must declare that its API is unavailable",
 );
-await readFile(new URL("app/dashboard.js", dist));
+const dashboardScript = await readFile(new URL("app/dashboard.js", dist));
+const hash = createHash("sha256")
+  .update(dashboardScript)
+  .digest("hex")
+  .slice(0, 10);
+assert.ok(
+  dashboard.includes(`src="dashboard.js?v=${hash}"`),
+  "The live dashboard must load the script with the published content hash",
+);
 
 console.log(
   "Verified the English homepage, editable diagram, Pages URL prefix, demo and audit anchors, and live dashboard.",

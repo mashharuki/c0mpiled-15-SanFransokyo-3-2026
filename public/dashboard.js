@@ -308,8 +308,8 @@ const reliabilityFallback = {
     ["Meridian Logistics", "Operational feedback", palette[2], 0.3018],
   ],
   capabilities: "Equipment Failure · Delivery Risk",
-  contributions: "8 / 8 verified",
-  audit: "Valid",
+  contributions: "8 sample records",
+  audit: "Not checked in this session",
 };
 let reliability = reliabilityFallback;
 
@@ -364,8 +364,11 @@ function reliabilityProject() {
   return {
     name: "Industrial Reliability",
     about: "Predict equipment failures and late deliveries",
-    status: [`Completed · ${reliability.version}`, "live"],
-    tag: reliability.live ? "Completed · Converge API" : "Completed",
+    status: [
+      `${reliability.live ? "Completed" : "Snapshot"} · ${reliability.version}`,
+      reliability.live ? "live" : "sample",
+    ],
+    tag: reliability.live ? "Completed · Converge API" : "Sample snapshot",
     members: reliability.orgs,
     stats: [
       ["Accuracy", percent(reliability.accuracy)],

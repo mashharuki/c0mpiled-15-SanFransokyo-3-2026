@@ -26,6 +26,7 @@ import {
   runProofWorker,
   verifyAuditProofs,
 } from "./private-evidence.mjs";
+import { createReviewerAuth } from "./reviewer-auth.mjs";
 
 const customers = [
   {
@@ -559,7 +560,7 @@ async function serveAsset(pathname, response) {
     );
     response.writeHead(200, {
       "Content-Type": type,
-      "Cache-Control": "no-cache",
+      "Cache-Control": "no-store",
     });
     response.end(content);
   } catch (error) {
@@ -687,7 +688,10 @@ async function route(
   }
 }
 
-export function createApp({ ledgerPath }) {
+export function createApp({ ledgerPath, reviewer }) {
+  const authenticate =
+    reviewer && createReviewerAuth(reviewer.username, reviewer.password);
+  let proofRequests = 0;
   const { receiverPrivateKeyPath, proofPolicy } =
     configurePrivateEvidence(ledgerPath);
   const store = createLedger(
@@ -707,6 +711,46 @@ export function createApp({ ledgerPath }) {
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       );
+      const pathname = URL.parse(request.url, "http://localhost")?.pathname;
+      if (request.method === "GET" && pathname === "/healthz") {
+        return json(response, 200, { status: "ok" });
+      }
+      if (authenticate && !authenticate(request.headers.authorization)) {
+        response.setHeader(
+          "WWW-Authenticate",
+          'Basic realm="Meridian reviewer", charset="UTF-8"',
+        );
+        return json(response, 401, {
+          error: {
+            code: "AUTH_REQUIRED",
+            message: "Reviewer credentials required.",
+          },
+        });
+      }
+      if (authenticate && request.method === "GET" && pathname === "/") {
+        response
+          .writeHead(302, {
+            Location: "/home",
+            "Cache-Control": "no-store",
+          })
+          .end();
+        return;
+      }
+      const usesProof =
+        authenticate &&
+        ((request.method === "POST" && pathname === "/api/usage") ||
+          (request.method === "GET" && pathname === "/api/audit"));
+      if (usesProof && proofRequests >= 2) {
+        response.setHeader("Retry-After", "5");
+        request.resume();
+        return json(response, 429, {
+          error: {
+            code: "PROOF_BUSY",
+            message: "Retry after the active proof requests finish.",
+          },
+        });
+      }
+      if (usesProof) proofRequests += 1;
       try {
         await route(
           request,
@@ -736,6 +780,8 @@ export function createApp({ ledgerPath }) {
             },
           });
         }
+      } finally {
+        if (usesProof) proofRequests -= 1;
       }
     },
   );

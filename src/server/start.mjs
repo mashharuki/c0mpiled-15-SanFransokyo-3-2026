@@ -6,7 +6,17 @@ const port = Number(process.env.PORT ?? 4173);
 const ledgerPath = resolve(
   process.env.DEMO_LEDGER_PATH ?? ".factory-local/converge-private-ledger.json",
 );
-const app = createApp({ ledgerPath });
+const requireAuth = process.env.MERIDIAN_REQUIRE_AUTH === "1";
+if (!requireAuth && !["127.0.0.1", "::1", "localhost"].includes(host)) {
+  throw new Error("Reviewer authentication is required on non-loopback hosts.");
+}
+const reviewer = requireAuth
+  ? {
+      username: process.env.MERIDIAN_REVIEWER,
+      password: process.env.MERIDIAN_PASSWORD,
+    }
+  : undefined;
+const app = createApp({ ledgerPath, reviewer });
 
 app.listen(port, host, () => {
   const address = app.address();

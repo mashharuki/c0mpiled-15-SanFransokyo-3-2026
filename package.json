@@ -18,6 +18,8 @@
     "check:duplicates": "jscpd .",
     "format": "biome format --write .",
     "verify": "npm run check && npm test && npm run docs:verify",
+    "test:container": "node scripts/smoke-reviewer-container.mjs",
+    "infra:synth": "node infra/app.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:verify": "npm run docs:build && node scripts/verify-docs.mjs",
@@ -29,6 +31,8 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.2",
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.8.1",
     "jscpd": "5.4.3",
     "knip": "6.51.1",
     "vitepress": "1.6.4"

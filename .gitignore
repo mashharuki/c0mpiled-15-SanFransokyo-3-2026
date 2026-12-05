@@ -18,3 +18,5 @@ playwright-report/
 /.agents/skills/browse
 /.agents/skills/autoplan
 /.agents/skills/retro
+
+cdk.out/

@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test as base, expect } from "@playwright/test";
 import { createDemoHarness } from "./support/demo-server.mjs";
 
+const reviewer = {
+  username: "reviewer",
+  password: randomBytes(24).toString("hex"),
+};
+
 const test = base.extend({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture dependency parameter.
   demo: async ({}, use) => {
-    const demo = await createDemoHarness();
+    const demo = await createDemoHarness(reviewer);
     try {
       await use(demo);
     } finally {
@@ -15,7 +21,9 @@ const test = base.extend({
   },
 });
 
-test("PRIV-001/005/006: privately match, prove and settle a licensed prediction", async ({
+test.use({ httpCredentials: reviewer });
+
+test("DEP-001 / PRIV-001/005/006: privately match, prove and settle a licensed prediction", async ({
   demo,
   page,
 }) => {
@@ -23,7 +31,16 @@ test("PRIV-001/005/006: privately match, prove and settle a licensed prediction"
   const cryptoTimeout = { timeout: 50_000 };
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
-  await page.goto(`${demo.baseUrl}/home`);
+  expect((await fetch(`${demo.baseUrl}/healthz`)).status).toBe(200);
+  for (const path of ["/home", "/api/state", "/api/audit/export"]) {
+    expect((await fetch(`${demo.baseUrl}${path}`)).status).toBe(401);
+  }
+  const unauthenticated = await fetch(`${demo.baseUrl}/api/usage`, {
+    method: "POST",
+  });
+  expect(unauthenticated.status).toBe(401);
+  await page.goto(demo.baseUrl);
+  await expect(page).toHaveURL(`${demo.baseUrl}/home`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Programmable IP",
   );

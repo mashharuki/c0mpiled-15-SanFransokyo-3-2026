@@ -24,8 +24,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check factory and code quality
         run: npm run check
+      - name: Synthesize AWS deployment
+        run: npm run infra:synth
       - name: Test model, usage, and audit contracts
         run: npm test
+      - name: Verify authenticated container and persisted proof
+        run: docker build -t meridian-reviewer-local . && npm run test:container
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Test desktop and mobile journeys

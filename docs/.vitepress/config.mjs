@@ -7,7 +7,15 @@ import { defineConfig } from "vitepress";
 // ships it at /app/. Asset URLs carry a content hash so a cached script never
 // runs against newer HTML, and the page skips backend calls (no API on Pages).
 const demoAssets = ["dashboard.js", "dashboard.css", "styles.css"];
-const demoLink = { text: "Live dashboard", link: "/app/", target: "_self" };
+const demoLink = {
+  text: "Dashboard simulation",
+  link: "/app/",
+  target: "_self",
+};
+const reviewerLink = {
+  text: "Live demo",
+  link: "https://meridian-review.mashharuki.com/home",
+};
 
 export default defineConfig({
   lang: "en",
@@ -39,6 +47,7 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
+      reviewerLink,
       demoLink,
       { text: "Process", link: "/factory" },
       { text: "Evidence", link: "/evidence/" },

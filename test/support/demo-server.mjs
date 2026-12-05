@@ -5,14 +5,14 @@ import { join } from "node:path";
 
 import { createApp } from "../../src/server/app.mjs";
 
-export async function createDemoHarness() {
+export async function createDemoHarness(reviewer) {
   const directory = await mkdtemp(join(tmpdir(), "converge-api-test-"));
   const ledgerPath = join(directory, "ledger.json");
   let server;
   let baseUrl;
 
   async function start() {
-    server = createApp({ ledgerPath });
+    server = createApp({ ledgerPath, reviewer });
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     baseUrl = `http://127.0.0.1:${server.address().port}`;
