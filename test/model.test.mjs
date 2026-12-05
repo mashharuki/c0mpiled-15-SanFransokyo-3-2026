@@ -158,6 +158,10 @@ test("FR-004: each published scenario yields a deterministic bounded prediction"
       const outcomes = new Set();
       for (const { id: scenarioId } of capability.scenarios) {
         const result = predict(capability.id, versionId, scenarioId);
+        if (scenarioId === "unmatched-record") {
+          assert.equal(result, undefined);
+          continue;
+        }
         assert.ok(result.probability >= 0 && result.probability <= 1);
         assert.deepEqual(predict(capability.id, versionId, scenarioId), result);
         outcomes.add(result.risk);

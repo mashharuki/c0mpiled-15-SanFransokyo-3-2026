@@ -49,6 +49,12 @@ export const capabilities = [
         name: "Bearing wear",
         description: "Abnormal material and vibration signals are present.",
       },
+      {
+        id: "unmatched-record",
+        name: "Unmatched record",
+        description:
+          "A maintenance record with no corresponding supplier record.",
+      },
     ],
   },
   {
@@ -66,6 +72,11 @@ export const capabilities = [
         id: "port-congestion",
         name: "Port congestion",
         description: "Production backlog and route congestion are present.",
+      },
+      {
+        id: "unmatched-record",
+        name: "Unmatched record",
+        description: "A shipping record with no corresponding supplier record.",
       },
     ],
   },
@@ -87,6 +98,8 @@ export const versions = [
 
 const trainingSize = 1_024;
 const benchmarkSize = 240;
+const scoreScale = 1_000;
+const weightOffset = 32_768;
 const method = "Exact Shapley · 6 contributor orders · held-out accuracy";
 const featureProfiles = {
   "equipment-failure": {
@@ -152,7 +165,10 @@ function fitModel(fixture, reliability) {
     return {
       positiveCounts,
       observationsPerClass: fixture.length / 2,
-      logEvidence: [Math.log((1 - high) / (1 - low)), Math.log(high / low)],
+      logEvidence: [
+        Math.round(scoreScale * Math.log((1 - high) / (1 - low))),
+        Math.round(scoreScale * Math.log(high / low)),
+      ],
     };
   });
 }
@@ -255,11 +271,14 @@ for (const { id: capabilityId } of capabilities) {
     const model = fitModel(training, reliability);
     const counts = evaluateCoalitions(model, heldOut, reliability);
     const modelId = fingerprint({
-      algorithm: "smoothed-binary-likelihood-1",
-      model: model.map(({ positiveCounts, observationsPerClass }) => ({
-        positiveCounts,
-        observationsPerClass,
-      })),
+      algorithm: "smoothed-binary-likelihood-q1000-v1",
+      model: model.map(
+        ({ positiveCounts, observationsPerClass, logEvidence }) => ({
+          positiveCounts,
+          observationsPerClass,
+          logEvidence,
+        }),
+      ),
       scenarios: profile.scenarioSignals,
     });
     trained.set(`${capabilityId}/${versionId}`, {
@@ -329,6 +348,14 @@ export function getModelFingerprint(capabilityId, versionId) {
   return trained.get(`${capabilityId}/${versionId}`)?.modelId;
 }
 
+export function getProofWeights(capabilityId, versionId) {
+  return trained
+    .get(`${capabilityId}/${versionId}`)
+    ?.model.flatMap(({ logEvidence }) =>
+      logEvidence.map((weight) => weight + weightOffset),
+    );
+}
+
 export function predict(capabilityId, versionId, scenarioId) {
   const selection = trained.get(`${capabilityId}/${versionId}`);
   if (!selection) {
@@ -345,6 +372,6 @@ export function predict(capabilityId, versionId, scenarioId) {
   );
   return {
     risk: score > 0 ? "high" : "low",
-    probability: 1 / (1 + Math.exp(-score)),
+    probability: 1 / (1 + Math.exp(-score / scoreScale)),
   };
 }

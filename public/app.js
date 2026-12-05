@@ -317,6 +317,49 @@ function payoutRow(label, cents, className) {
   return row;
 }
 
+function renderInferenceEvidence(evidence) {
+  const section = node("section", undefined, "receipt-evidence");
+  section.setAttribute("aria-label", "Inference evidence");
+  if (!evidence?.matchReceipt?.matched || !evidence.inferenceProof) {
+    section.append(node("p", "Historical receipt · ledger evidence only"));
+    return section;
+  }
+
+  const { context, matchReceipt, inferenceProof } = evidence;
+  const steps = node("ul", undefined, "receipt-evidence-steps");
+  for (const label of ["PSI match verified", "ZK inference verified"]) {
+    steps.append(node("li", label, "status-chip status-chip--good"));
+  }
+  const details = node("details", undefined, "details-block");
+  const publicInputs = node("dl", undefined, "receipt-proof");
+  for (const [label, value] of [
+    ["Matching", matchReceipt.protocol],
+    ["Proof", inferenceProof.scheme],
+    ["Request context", context],
+    ["Input commitment", matchReceipt.inputCommitment],
+  ]) {
+    if (value) appendField(publicInputs, label, value);
+  }
+  const download = node(
+    "a",
+    "Download full audit evidence",
+    "receipt-evidence-link",
+  );
+  download.href = "/api/audit/export";
+  details.append(
+    node("summary", "View verification details"),
+    publicInputs,
+    node(
+      "p",
+      "The designated receiver signs the match. The proof checks the risk class from the committed features and published model.",
+      "panel-note",
+    ),
+    download,
+  );
+  section.append(steps, details);
+  return section;
+}
+
 function renderReceipt(receipt) {
   currentReceipt = receipt;
   element("receipt-subtitle").textContent =
@@ -326,13 +369,18 @@ function renderReceipt(receipt) {
   const result = node("div", undefined, "receipt-result");
   const prediction = node("div");
   const risk = receipt.prediction.risk === "high" ? "High risk" : "Low risk";
-  prediction.append(
-    node("strong", risk),
-    node(
-      "small",
-      `${percent(receipt.prediction.probability)} estimated probability of an adverse outcome`,
-    ),
-  );
+  prediction.append(node("strong", risk));
+  if (
+    !receipt.privateEvidence &&
+    Number.isFinite(receipt.prediction.probability)
+  ) {
+    prediction.append(
+      node(
+        "small",
+        `${percent(receipt.prediction.probability)} estimated probability of an adverse outcome`,
+      ),
+    );
+  }
   result.append(
     prediction,
     node("span", price(receipt.grossCents), "receipt-total"),
@@ -386,7 +434,12 @@ function renderReceipt(receipt) {
     appendField(proof, label, value);
   }
   details.append(node("summary", "Receipt references"), proof);
-  content.replaceChildren(result, payouts, details);
+  content.replaceChildren(
+    result,
+    renderInferenceEvidence(receipt.privateEvidence),
+    payouts,
+    details,
+  );
 }
 
 function renderHistory() {
@@ -517,7 +570,10 @@ async function submitUsage(body) {
   const replay = element("replay-usage");
   submit.disabled = true;
   replay.disabled = true;
-  feedback("usage-feedback", "Checking license and running prediction…");
+  feedback(
+    "usage-feedback",
+    "Checking the license, matching private records, and verifying the inference proof. This may take a moment…",
+  );
   try {
     const { receipt, replayed, audit } = await api("/api/usage", body);
     lastRequest = body;
@@ -533,12 +589,18 @@ async function submitUsage(body) {
       "usage-feedback",
       replayed
         ? "Request replayed. No new settlement was recorded."
-        : "Prediction recorded.",
+        : "Verified prediction and settlement recorded.",
       "good",
     );
   } catch (error) {
     if (error.status && error.status < 500) pendingRequest = undefined;
-    feedback("usage-feedback", error.message, "bad");
+    feedback(
+      "usage-feedback",
+      error.status === 422
+        ? `${error.message} No settlement was recorded.`
+        : error.message,
+      "bad",
+    );
     if (error.status === 409) {
       try {
         await refreshState();
@@ -597,16 +659,26 @@ async function activateVersion() {
 async function verifyAudit() {
   const button = element("verify-audit");
   button.disabled = true;
-  feedback("audit-feedback", "Verifying signatures and ledger hashes…");
+  feedback(
+    "audit-feedback",
+    "Verifying signatures, inference proofs, and ledger hashes…",
+  );
   try {
     const result = await api("/api/audit");
     renderLedgerSummary(result);
     renderAuditProof(result);
+    const proof = result.privateProofs;
     const valid =
-      result.valid && result.signatures.every((signature) => signature.valid);
+      result.valid &&
+      result.signatures.every((signature) => signature.valid) &&
+      !proof?.failed;
+    const summary = proof
+      ? ` Verified inference proofs: ${count.format(proof.verified)}.${proof.legacy ? ` Historical receipts checked against the ledger: ${count.format(proof.legacy)}.` : ""}`
+      : "";
     const message = valid
-      ? "Audit verified. All event hashes and contribution signatures match."
-      : result.errors.join(" ") || "A contribution signature is invalid.";
+      ? `Audit verified. Event hashes and signatures match.${summary}`
+      : result.errors.join(" ") ||
+        "A signature or inference proof failed verification.";
     feedback("audit-feedback", message, valid ? "good" : "bad");
   } catch (error) {
     feedback("audit-feedback", error.message, "bad");

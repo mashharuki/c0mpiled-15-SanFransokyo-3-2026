@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1019">
-    <meta name="description" content="Evaluate collaborative AI, run licensed predictions, and verify contributor settlements.">
+    <meta name="description" content="Match records privately, prove licensed predictions, and verify contributor settlements.">
     <title>Meridian · Intelligence Exchange</title>
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/app.js"></script>
@@ -32,7 +32,7 @@
         <div class="hero__content">
           <div class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span id="consortium-name">Consortium workspace</span></div>
           <h1 id="hero-title">Programmable IP for<br class="desktop-break"> <em>co-evolving AI</em></h1>
-          <p>Measure how each organization improves a shared model. Apply the resulting royalty schedule when a customer uses it.</p>
+          <p>Match records across organizations, prove each licensed prediction, and settle royalties against the active model.</p>
           <div class="hero__actions">
             <a class="button button--primary" href="#usage">Run a prediction <span aria-hidden="true">↗</span></a>
             <a class="button button--quiet" href="#evaluation">Inspect evaluation <span aria-hidden="true">↓</span></a>
@@ -106,7 +106,7 @@
         </section>
 
         <section id="usage" class="section" aria-labelledby="usage-title">
-          <header class="section-heading"><div><h2 id="usage-title">Licensed usage</h2><p>Run a prediction with the active version and record its simulated payment split.</p></div></header>
+          <header class="section-heading"><div><h2 id="usage-title">Licensed usage</h2><p>Run private set intersection (PSI) and verify a zero-knowledge inference proof before a simulated charge is recorded.</p></div></header>
           <div class="usage-grid">
             <form id="usage-form" class="panel">
               <div class="panel-heading"><div><h3>Prediction request</h3><p id="usage-context"></p></div><span class="pill">Simulated</span></div>
@@ -126,13 +126,13 @@
             </form>
             <article id="receipt" class="panel receipt-panel" aria-labelledby="receipt-title" tabindex="-1">
               <div class="panel-heading"><div><h3 id="receipt-title">Settlement receipt</h3><p id="receipt-subtitle">Latest recorded transaction</p></div><span class="pill">Simulated USD</span></div>
-              <div id="receipt-content" class="empty-receipt"><span class="receipt-placeholder-mark" aria-hidden="true">≋</span><p>Run a licensed prediction to see how its payment is allocated.</p></div>
+              <div id="receipt-content" class="empty-receipt"><span class="receipt-placeholder-mark" aria-hidden="true">≋</span><p>Run a licensed prediction to see its proof and payment allocation.</p></div>
             </article>
           </div>
         </section>
 
         <section id="audit" class="section" aria-labelledby="audit-title">
-          <header class="section-heading"><div><h2 id="audit-title">Audit trail</h2><p>Verify contribution signatures and the local chain of version and settlement records.</p></div><a class="button button--secondary" href="/api/audit/export">Export audit JSON <span aria-hidden="true">↓</span></a></header>
+          <header class="section-heading"><div><h2 id="audit-title">Audit trail</h2><p>Recheck signed private matches, inference proofs, and the local settlement ledger.</p></div><a class="button button--secondary" href="/api/audit/export">Export audit JSON <span aria-hidden="true">↓</span></a></header>
           <div class="audit-grid">
             <div class="panel">
               <div class="panel-heading"><div><h3>Ledger integrity</h3><p id="ledger-summary"></p></div><span id="audit-chip" class="status-chip"></span></div>
