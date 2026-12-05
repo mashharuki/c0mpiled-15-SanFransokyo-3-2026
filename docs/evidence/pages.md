@@ -1,14 +1,14 @@
-# 工程サイトの公開
+# Publishing the documentation site
 
-## 受け入れ条件
+## Acceptance criteria
 
-- **FACTORY-PAGES-01** — `main` の検証が通過すると、GitHub Pages に工程サイトを公開する。
-- **FACTORY-PAGES-02** — リポジトリのサブパスでトップページ、デモ手順、証跡、CSS を取得できる。
+- **FACTORY-PAGES-01** — Publish the documentation site to GitHub Pages after verification passes on `main`.
+- **FACTORY-PAGES-02** — Serve the home page, demo walkthrough, evidence pages, and CSS under the repository's URL prefix.
 
-## 失敗と修正
+## Failure and fix
 
-GitHub Pages の公開元は GitHub Actions に設定されていたが、CI は VitePress のビルド成果物を保存するところまでで、指定の URL は HTTP 404 を返していた。Pages 設定のサブパスを用いてビルドし、`main` の検証後に成果物を Pages へ公開する処理を追加した。
+GitHub Pages was configured to publish from GitHub Actions, but CI only saved the VitePress build as an artifact. The public URL returned HTTP 404. The workflow now builds with the base path from the Pages configuration and publishes the artifact after verification on `main`.
 
-## 検証
+## Verification
 
-公開先と同じ `DOCS_BASE` で VitePress をビルドし、入口の HTML とサブパス付きのアセット URL を確認する。公開後は [GitHub Actions](https://github.com/mashharuki/c0mpiled-15-SanFransokyo-3-2026/actions/workflows/factory.yml) の `deploy-pages` と、公開 URL の応答を確認する。
+Build VitePress with the production `DOCS_BASE` and check the entry HTML and prefixed asset URLs. After deployment, check the `deploy-pages` job and the public HTTP responses. [GitHub Actions](https://github.com/mashharuki/c0mpiled-15-SanFransokyo-3-2026/actions/workflows/factory.yml)

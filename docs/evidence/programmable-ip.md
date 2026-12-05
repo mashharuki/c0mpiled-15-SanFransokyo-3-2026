@@ -1,27 +1,27 @@
-# Meridian の機能検証
+# Meridian product verification
 
-2026-12-05、Node.js 22.23.5、pnpm 10.33.0、macOS、Playwright Chromium。
+Run on December 5, 2026, with Node.js 22.23.5, pnpm 10.33.0, macOS, and Playwright Chromium.
 
-| 要求                     | 観測結果                                                                                                                                                   |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FR-001 / FR-007          | 3 社の貢献メタデータを Ed25519 で検証。署名、コミットメント、チェックポイントをエクスポート。                                                              |
-| FR-002 / FR-003 / SC-002 | 2 機能 × 2 バージョンで全 8 組のスコアを算出。Shapley 寄与の合計と配分 10,000 bps を再計算。設備故障は 194/240 → 206/240、配送リスクは 194/240 → 198/240。 |
-| FR-004 / FR-005 / SC-003 | $100.00 の取引で $20.00、$15.00、$65.00 を照合。無許諾、古い版、無効な入力は台帳に追加されず、同一 UUID の同時再送と大文字混在の再送でレシートは 1 件。    |
-| FR-006 / SC-004          | V2 切替・再起動・V1 復帰後も元のレシートを保持。公開時のモデルが変化した場合に精算を拒否。                                                                 |
-| FR-007 / SC-004          | エクスポートを CLI で独立検証。イベント変更と、別途保持したチェックポイントに対する末尾切り詰めを検出。改変時に更新を拒否。                                |
-| FR-008                   | API、監査、エクスポートに合成学習・評価の元レコードを含まないことを確認。                                                                                  |
-| SC-001                   | デスクトップとモバイルで、評価の閲覧から許諾、予測、再送、版の切替、旧レシートの再表示、監査、JSON ダウンロードまで自動操作。両環境とも 3 分以内。         |
+| Requirement              | Observed results                                                                                                                                                                                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-001 / FR-007          | Verified Ed25519 signatures on contribution metadata from three companies. Exported signatures, commitments, and checkpoints.                                                                                                                                                            |
+| FR-002 / FR-003 / SC-002 | Calculated eight coalition scores for each combination of two capabilities and two versions. Recomputed the total Shapley contribution and confirmed the allocation was 10,000 basis points. Equipment failure rose from 194/240 to 206/240. Delivery risk rose from 194/240 to 198/240. |
+| FR-004 / FR-005 / SC-003 | Reconciled the $20.00, $15.00, and $65.00 splits for a $100.00 transaction. Unlicensed, stale-version, and invalid requests produced no ledger entry. Concurrent retries and mixed-case UUID retries produced one receipt.                                                               |
+| FR-006 / SC-004          | Preserved the original receipt after activating V2, restarting, and rolling back to V1. Rejected settlement when the model differed from the published version.                                                                                                                          |
+| FR-007 / SC-004          | Independently verified the export with the CLI. Detected event tampering and truncation against a separately held checkpoint. Tampering blocked writes.                                                                                                                                  |
+| FR-008                   | Confirmed that the API, audit, and export exclude the raw synthetic training and evaluation records.                                                                                                                                                                                     |
+| SC-001                   | Automated the desktop and mobile journey from viewing evaluations through licensing, prediction, retries, version switching, viewing earlier receipts, audit, and JSON download. Both ran in under three minutes.                                                                        |
 
-## 失敗と修正
+## Failures and fixes
 
-- サンドボックス内の初回 HTTP テストでループバックの listen が拒否された。ローカル通信のみを許可して再実行し、テストが通過した。
-- レビューで、版名だけの評価 ID では再ビルド後も同じ ID で精算される可能性を確認。内容由来の評価 ID とモデル指紋、公開時の評価・価格・許諾のスナップショットを台帳に固定し、差異をテストした。
-- 同一 UUID を大文字混在で送信しても同じ取引とみなすよう入力を正規化し、再送テストを追加した。
+- The sandbox rejected the first HTTP test's loopback bind. The suite passed when rerun with local networking enabled.
+- Review found that an evaluation ID based only on a version name could allow settlement against a changed model after a rebuild. The fix uses content-derived evaluation IDs and model fingerprints, pins the published evaluation, prices, and licenses in the ledger, and tests for discrepancies.
+- Normalized mixed-case UUIDs to the same transaction ID and added a retry regression test.
 
-## 結果と公開判断
+## Results and release decision
 
-- `npm run verify` — Bash 検証 6 件、Biome、Knip、jscpd（重複 0 件）、モデル・API テスト 12 件、工程サイトのビルドが成功。
-- `npm run test:e2e` — Chromium のデスクトップとモバイルで 2 件が成功。
-- GitHub Actions の Ubuntu 実行は push 後に確認。公開先と提出操作はチームの判断に残る。
+- `npm run verify` passed six Bash checks, Biome, Knip, jscpd with zero duplicates, 12 model and API tests, and the documentation build.
+- `npm run test:e2e` passed two Chromium journeys, one on desktop and one on mobile.
+- The plan at the time of this run was to check the GitHub Actions Ubuntu job after pushing. The team retained the release destination and submission decisions.
 
-[提出用デモ](../demo.md)
+[Submission demo](../demo.md)

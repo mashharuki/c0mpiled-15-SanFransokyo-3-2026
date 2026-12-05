@@ -1,6 +1,6 @@
-# 工程証跡
+# Engineering evidence
 
-- [品質チェックの導入](quality-checks.md)
-- [Meridian の機能検証](programmable-ip.md)
-- [PSI と ZKML バックエンドの検証](private-inference.md)
-- [工程サイトの公開](pages.md)
+- [Quality checks](quality-checks.md)
+- [Meridian product verification](programmable-ip.md)
+- [PSI and ZKML backend verification](private-inference.md)
+- [Publishing the documentation site](pages.md)
