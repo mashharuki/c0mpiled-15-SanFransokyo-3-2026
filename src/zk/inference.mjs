@@ -105,7 +105,8 @@ async function createEngine() {
   const api = await Barretenberg.new({
     backend: BackendType.Wasm,
     threads: 1,
-    srsSize: 2 ** 16 + 1,
+    // Barretenberg 6.0.0 loads a cold compressed CRS in 2^17-point blocks.
+    srsSize: 2 ** 17,
   });
   try {
     const prover = new UltraHonkBackend(program.bytecode, api);
