@@ -14,8 +14,7 @@
       "!!.codex",
       "!!.factory-local",
       "!!.serena",
-      "!!.specify",
-      "!docs/index.md"
+      "!!.specify"
     ]
   },
   "formatter": {

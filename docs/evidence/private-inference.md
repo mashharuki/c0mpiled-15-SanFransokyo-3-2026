@@ -1,5 +1,7 @@
 # PSI and ZKML backend verification
 
+Private set intersection (PSI) matches records across parties. Zero-knowledge machine learning (ZKML) verifies the resulting inference. [Glossary](../factory.md#key-terms)
+
 | Requirement         | Verification                                                                                                                                                                                                                                         |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PRIV-001 / PRIV-002 | Used independent input files to test matches and misses under RFC 9497. Rejected a substituted response, altered ciphertext, and an altered signed commitment.                                                                                       |
@@ -26,7 +28,7 @@
 
 The parties match records using the RFC 9497 VOPRF, and the receiver signs the result. The ledger pins the trained integer model and receiver public key for each version. Verification checks that the inference proof binds to the same context and feature commitment. Auditors use a checkpoint kept separately from the export. The first proof or reverification may download Barretenberg's public CRS. [RFC 9497](https://www.rfc-editor.org/rfc/rfc9497.html) · [Noir proving and verification](https://www.noir-lang.org/docs/getting_started_manually)
 
-For offline audit, prepare the public CRS in advance and point `CRS_PATH` to its cache directory. [Prepare for offline audit](../demo.md#prepare-for-offline-audit)
+For offline audit, prepare the public CRS in advance and point `CRS_PATH` to its cache directory. [Prepare for offline audit](../setup.md#prepare-for-offline-audit)
 
 The sender and receiver are separate processes on the same host. The receiver reads the matched features and passes them to the proof worker. Its signature authenticates its assertion about the match. Authenticating source data, proving training, operating across independent organizations, and transferring real payments are outside the current demo scope.
 

@@ -1,36 +1,17 @@
----
-layout: home
-hero:
-  name: Meridian
-  text: Shared AI, fairly credited
-  tagline: Companies train one model together without sharing raw data. Meridian measures each contribution and splits ownership by it.
-  actions:
-    - theme: brand
-      text: Open live demo →
-      link: /app/
-      target: _self
-    - theme: alt
-      text: Submission demo
-      link: /demo
-    - theme: alt
-      text: Development process
-      link: /factory
-features:
-  - title: Contribute data
-    details: Each participant uploads its own data. Only encrypted model updates leave the company.
-  - title: Train together
-    details: Pick a base model or bring your own, add credits, and watch the shared model learn round by round.
-  - title: Fair attribution
-    details: Exact Shapley values measure how much each participant improved held-out accuracy.
-  - title: Use the AI
-    details: Every member queries the same model, from the dashboard or through the API and MCP.
----
+# How we built Meridian
 
-# Software Factory
+Meridian uses each organization's measured AI contribution to allocate simulated fees. The Software Factory links each release to its requirements, code, and test evidence.
 
-Meridian measures how each organization contributes to a jointly developed AI capability in a fictional manufacturing supply chain. It connects those measurements to licensing, settlement, and audit.
+<a href="./app/" target="_self"><strong>Open the live dashboard</strong></a> to explore synthetic projects and sample contribution scores. For backend proof verification, [run the evaluation app locally](setup.md#run-the-local-demo).
 
-- [Submission demo](demo.md)
-- [Environment setup](setup.md)
-- [Development process and quality checks](factory.md)
-- [Engineering evidence](evidence/index.md)
+![Four stages of the Meridian Software Factory. Specify acceptance criteria with Spec Kit, build and review with Codex and gstack, verify in GitHub Actions, and publish the documentation to GitHub Pages. After a failed check, reproduce the failure, record the fix, and run the checks again.](/diagrams/software-factory.svg)
+
+[Open the full-size diagram (editable Draw.io SVG)](/diagrams/software-factory.svg)
+
+## What we improved
+
+- **Requirements tied to tests.** Follow each requirement ID to the scenario that exercises it and the observed result. [Product verification](evidence/programmable-ip.md)
+- **A proof failure turned into a regression check.** The first Ubuntu run exposed a proof setup failure. We corrected the parameter size and verified proof generation from an empty cache. [Private inference evidence](evidence/private-inference.md#failures-and-fixes)
+- **Documentation checked before it goes live.** The build checks internal links, applies the Pages URL prefix, and verifies the diagram and demo redirect. [Publishing evidence](evidence/pages.md)
+
+[Development process and glossary](factory.md) · [Run Meridian locally](setup.md#run-the-local-demo)

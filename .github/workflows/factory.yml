@@ -13,9 +13,6 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: read
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -33,12 +30,27 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Test desktop and mobile journeys
         run: npm run test:e2e
+
+  verify-docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
       - name: Read GitHub Pages configuration
         id: pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
-      - name: Build factory site
-        run: npm run docs:build
+      - name: Build and verify factory site
+        run: npm run docs:verify
         env:
           DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
       - uses: actions/upload-artifact@v4
@@ -54,7 +66,7 @@ jobs:
 
   deploy-pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: verify
+    needs: [verify, verify-docs]
     runs-on: ubuntu-latest
     permissions:
       pages: write
