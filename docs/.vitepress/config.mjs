@@ -9,7 +9,6 @@ export default defineConfig({
   cleanUrls: true,
   themeConfig: {
     nav: [
-      { text: "Demo", link: "/demo" },
       { text: "Process", link: "/factory" },
       { text: "Evidence", link: "/evidence/" },
       { text: "Setup", link: "/setup" },
@@ -18,7 +17,6 @@ export default defineConfig({
       {
         text: "Development and review",
         items: [
-          { text: "Submission demo", link: "/demo" },
           { text: "Development process", link: "/factory" },
           { text: "Evidence index", link: "/evidence/" },
           { text: "Quality checks", link: "/evidence/quality-checks" },
@@ -26,6 +24,8 @@ export default defineConfig({
             text: "Meridian product verification",
             link: "/evidence/programmable-ip",
           },
+          { text: "Private inference", link: "/evidence/private-inference" },
+          { text: "Publishing", link: "/evidence/pages" },
         ],
       },
       { text: "Team", items: [{ text: "Environment setup", link: "/setup" }] },

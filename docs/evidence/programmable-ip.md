@@ -24,4 +24,4 @@ Run on December 5, 2026, with Node.js 22.23.5, pnpm 10.33.0, macOS, and Playwrig
 - `npm run test:e2e` passed two Chromium journeys, one on desktop and one on mobile.
 - The plan at the time of this run was to check the GitHub Actions Ubuntu job after pushing. The team retained the release destination and submission decisions.
 
-[Submission demo](../demo.md)
+[Run the local demo](../setup.md#run-the-local-demo)
