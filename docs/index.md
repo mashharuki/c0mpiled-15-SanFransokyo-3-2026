@@ -21,6 +21,12 @@ Supply chains already coordinate materials, components, products, and payments â
 | **Capability- & version-specific attribution** | Measures marginal accuracy gains per capability and model version (exact Shapley across coalitions) rather than rewarding raw data volume.                                  |
 | **Programmable rights & settlement**           | Links each metered prediction to pinned model weights, usage rights, and an exact-cent revenue split across compute, platform, and contributors in a tamper-evident ledger. |
 
+## How data and payments flow
+
+**Fictional scenario.** Toyota, Bosch, CATL, and Infineon are used as examples. The overheating incident, diagnostic findings, contribution shares, and payments are invented for this walkthrough.
+
+<FlowArchitecture />
+
 ### Who participates
 
 | Supply-chain role          | Private operational input                              | Shared intelligence gained                                    |
@@ -38,7 +44,5 @@ Supply chains already coordinate materials, components, products, and payments â
 | A registry of contributions, capabilities, versions, and rights     | A raw-data marketplace pricing records by volume      |
 | Capability-level evaluation linked to metered commercial settlement | A claim that cryptography alone proves economic value |
 | A shared intelligence layer with permissioned member applications   | One monolithic model or unrestricted universal LLM    |
-
-<FlowArchitecture />
 
 [How we implemented the Software Factory](factory.md) Â· [Verification evidence](evidence/index.md) Â· [Run Converge locally](setup.md#run-the-local-demo)
