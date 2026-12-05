@@ -1,0 +1,8 @@
+{
+  "hooks": {
+    "SessionStart": [{
+      "matcher": "startup|resume|compact",
+      "hooks": [{ "type": "command", "command": "bash scripts/session-start.sh", "timeout": 5 }]
+    }]
+  }
+}
