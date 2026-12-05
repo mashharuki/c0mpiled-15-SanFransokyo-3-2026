@@ -1013,7 +1013,8 @@
 .project-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
+  align-items: start;
 }
 .project {
   display: grid;
@@ -1047,9 +1048,6 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
-}
-.project__head strong {
-  font-size: 1.05rem;
 }
 .status {
   flex: 0 0 auto;
@@ -1097,6 +1095,35 @@
 .project__stats dd {
   margin: 0;
   font: 700 0.95rem var(--mono);
+}
+.project__tag,
+.project__label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--signal-strong);
+  font: 700 0.64rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.project:not(.project--featured) .project__tag {
+  color: var(--dim);
+}
+.project__head strong {
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+.avatars__names {
+  margin-left: 14px;
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.project__details {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  animation: pop 0.3s ease both;
 }
 .project__open {
   justify-self: end;
