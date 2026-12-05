@@ -3,11 +3,12 @@ import { defineConfig } from "vitepress";
 export default defineConfig({
   lang: "ja",
   title: "c0mpiled-15 | Software Factory",
-  description: "Verifiable, Sovereign Enterprise AI の工程と検証の記録",
+  description: "Programmable IP for Co-Evolving AI の工程と検証の記録",
   base: process.env.DOCS_BASE || "/",
   cleanUrls: true,
   themeConfig: {
     nav: [
+      { text: "デモ", link: "/demo" },
       { text: "工程", link: "/factory" },
       { text: "証跡", link: "/evidence/" },
       { text: "セットアップ", link: "/setup" },
@@ -16,9 +17,11 @@ export default defineConfig({
       {
         text: "審査・開発",
         items: [
+          { text: "提出用デモ", link: "/demo" },
           { text: "開発工程", link: "/factory" },
           { text: "証跡一覧", link: "/evidence/" },
           { text: "品質チェックの導入", link: "/evidence/quality-checks" },
+          { text: "Meridian の機能検証", link: "/evidence/programmable-ip" },
         ],
       },
       { text: "チーム", items: [{ text: "環境セットアップ", link: "/setup" }] },
