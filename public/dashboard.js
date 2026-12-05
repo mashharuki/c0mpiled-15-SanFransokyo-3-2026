@@ -314,6 +314,9 @@ const reliabilityFallback = {
 let reliability = reliabilityFallback;
 
 async function loadReliability() {
+  // Static builds (GitHub Pages) have no backend: keep the fallback.
+  if (document.querySelector('meta[name="meridian-api"]')?.content === "none")
+    return;
   const get = async (path) => {
     const response = await fetch(path, { signal: AbortSignal.timeout(3000) });
     if (!response.ok) throw new Error(`${path} ${response.status}`);

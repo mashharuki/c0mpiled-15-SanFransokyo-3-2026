@@ -1376,10 +1376,36 @@
 }
 
 /* ---------- 4 · use the AI ---------- */
+/* The chat fills the viewport: only the message list scrolls. */
+.app[data-view="use"] {
+  height: 100dvh;
+  min-height: 0;
+}
+.app[data-view="use"] .dash-main {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  padding-block: 28px 16px;
+}
+.app[data-view="use"] .kpis {
+  display: none;
+}
+.panel.view[data-view="use"]:not([hidden]) {
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .assistant {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 14px;
   width: min(100%, 860px);
+  min-height: 0;
   margin-inline: auto;
 }
 
@@ -1394,8 +1420,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  min-height: 140px;
-  max-height: 46vh;
+  min-height: 0;
   padding: 8px 4px;
   overflow-y: auto;
 }
@@ -1501,16 +1526,13 @@
 }
 
 .composer {
-  position: sticky;
-  bottom: 16px;
-  z-index: 2;
   display: grid;
   gap: 6px;
   padding: 14px 14px 10px 18px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid #4a5d77;
   border-radius: 22px;
-  background: var(--surface-raised);
-  box-shadow: 0 18px 40px #0006;
+  background: #1f2b3d;
+  box-shadow: 0 12px 32px #0007;
   transition: border-color 0.15s ease;
 }
 
@@ -1534,7 +1556,7 @@
 }
 
 .composer__input::placeholder {
-  color: var(--dim);
+  color: #8d9bb0;
 }
 
 .composer__bar {
@@ -1545,7 +1567,7 @@
 }
 
 .composer__hint {
-  color: var(--dim);
+  color: #8d9bb0;
   font-size: 0.72rem;
 }
 
@@ -1564,8 +1586,8 @@
 }
 
 .composer__send:disabled {
-  background: var(--line-strong);
-  color: var(--dim);
+  background: #33445a;
+  color: #8d9bb0;
   cursor: default;
 }
 
