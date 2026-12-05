@@ -37,6 +37,12 @@ test("UltraHonk verifies private inference and rejects altered claims or proof",
   assert.equal(Buffer.from(proof.proof, "base64").length, 8768);
   assert.equal(Object.hasOwn(proof, "signals"), false);
   assert.equal(Object.hasOwn(proof, "salt"), false);
+  assert.ok(
+    await verifyInference(
+      { ...proof, scheme: "meridian-noir-ultrahonk-bn254-v1" },
+      expected,
+    ),
+  );
   assert.ok(await verifyInference(proof, expected));
   assert.equal(
     await verifyInference({ ...proof, risk: "low" }, expected),

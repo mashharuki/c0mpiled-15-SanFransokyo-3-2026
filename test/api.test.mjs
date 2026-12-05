@@ -6,7 +6,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { getEvaluation } from "../src/model/demo-model.mjs";
-import { inspectPrivateResult } from "../src/server/private-evidence.mjs";
+import { getPayouts } from "../src/server/economics.mjs";
+import {
+  contextForUsage,
+  inspectPrivateResult,
+} from "../src/server/private-evidence.mjs";
 import { createDemoHarness } from "./support/demo-server.mjs";
 
 async function setup(t) {
@@ -532,4 +536,44 @@ test("TRN-001/TRN-002/TRN-003/TRN-004: training runs reproduce the published eva
   const after = await request("/api/state");
   assert.equal(after.data.activeVersionId, before.data.activeVersionId);
   assert.equal(after.data.audit.head, before.data.audit.head);
+});
+
+test("historical releases preserve their platform recipient and proof context", () => {
+  const terms = {
+    id: "commercial-terms-1",
+    computeBps: 2000,
+    platformBps: 1500,
+    platformRecipient: "Meridian Platform",
+  };
+  const payouts = getPayouts(
+    50,
+    [{ organizationId: "company", shapleyUnits: 1, shareBps: 10000 }],
+    [],
+    terms,
+  );
+  assert.equal(payouts[1].recipientId, "meridian-platform");
+  const release = {
+    versionId: "v1",
+    policy: terms,
+    proofPolicy: {
+      id: "meridian-private-usage-v1",
+      receiverPublicKey: "public-key",
+    },
+  };
+  const input = {
+    requestId: "request",
+    customerId: "company",
+    capabilityId: "capability",
+    scenarioId: "scenario",
+    quantity: 1,
+  };
+  const assessment = {
+    unitPriceCents: 50,
+    evaluation: { id: "benchmark" },
+    modelFingerprint: "fingerprint",
+  };
+  assert.equal(
+    contextForUsage(input, release, assessment),
+    "d63bf7d7c943742d3ccdfd222182dbaa46a5da94f50ea8d6ff04b428cbab",
+  );
 });

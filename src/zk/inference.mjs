@@ -202,7 +202,7 @@ export async function verifyInference(
   { weights, context, inputCommitment },
 ) {
   if (
-    evidence?.scheme !== scheme ||
+    ![scheme, "meridian-noir-ultrahonk-bn254-v1"].includes(evidence?.scheme) ||
     !isHex(evidence.circuitId, commitmentHex) ||
     (evidence.risk !== "high" && evidence.risk !== "low") ||
     !validWeights(weights) ||
