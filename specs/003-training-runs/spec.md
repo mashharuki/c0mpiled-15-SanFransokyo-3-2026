@@ -16,7 +16,7 @@
 - **TRN-002** — Training reuses the published fitting and scoring code. With all sources at the published data version, 1,024 examples and prior 1, the run reproduces that version's evaluation counts and allocations exactly.
 - **TRN-003** — Excluded sources contribute no evidence and receive a 0% share. Shares are exact Shapley over the benchmark, in integer basis points summing to 10,000 whenever any source adds accuracy.
 - **TRN-004** — A training run is a candidate. It does not change the active version, receipts, proofs or the audit chain.
-- **TRN-005** — Runs are kept in server memory (most recent 20) and contain no raw examples.
+- **TRN-005** — The shared reviewer workspace retains its 20 most recently saved candidate results and no raw examples. On AWS, the history survives task replacement in PostgreSQL. Local development without database configuration uses memory.
 
 ## Assumptions
 

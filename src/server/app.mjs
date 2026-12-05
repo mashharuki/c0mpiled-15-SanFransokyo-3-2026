@@ -27,6 +27,7 @@ import {
   verifyAuditProofs,
 } from "./private-evidence.mjs";
 import { createReviewerAuth } from "./reviewer-auth.mjs";
+import { memoryTrainingRuns } from "./training-store.mjs";
 
 const customers = [
   {
@@ -71,7 +72,6 @@ const trainingSchema = z.strictObject({
   prior: z.number().refine((value) => trainingOptions.priors.includes(value)),
 });
 const maxBodyBytes = 16_384;
-const maxTrainingRuns = 20;
 
 class RequestError extends Error {
   constructor(status, code, message) {
@@ -592,8 +592,8 @@ function trainingOptionsResponse() {
   };
 }
 
-// TRN-004: candidates live in memory and never touch the ledger.
-function startTraining(input, runs) {
+// TRN-004: candidate results are independent of the proof ledger.
+function startTraining(input) {
   const dataVersions = dataVersionsFor(input.capabilityId);
   if (!dataVersions) fail(400, "INVALID_INPUT", "Unknown capability.");
   const seen = new Set();
@@ -613,8 +613,6 @@ function startTraining(input, runs) {
     ...result,
     durationMs: Math.round((performance.now() - started) * 10) / 10,
   };
-  runs.unshift(run);
-  runs.length = Math.min(runs.length, maxTrainingRuns);
   return run;
 }
 
@@ -663,11 +661,13 @@ async function route(
     case "GET /api/training/options":
       return json(response, 200, trainingOptionsResponse());
     case "GET /api/training-runs":
-      return json(response, 200, { runs });
+      return json(response, 200, { runs: await runs.list() });
     case "POST /api/training-runs": {
       checkOrigin(request);
       const input = await parseBody(request, trainingSchema);
-      return json(response, 201, startTraining(input, runs));
+      const run = startTraining(input);
+      await runs.save(run);
+      return json(response, 201, run);
     }
     case "GET /api/audit":
       return json(response, 200, await verifyAuditProofs(store.read().audit));
@@ -688,7 +688,11 @@ async function route(
   }
 }
 
-export function createApp({ ledgerPath, reviewer }) {
+export function createApp({
+  ledgerPath,
+  reviewer,
+  trainingRuns = memoryTrainingRuns(),
+}) {
   const authenticate =
     reviewer && createReviewerAuth(reviewer.username, reviewer.password);
   let proofRequests = 0;
@@ -700,7 +704,6 @@ export function createApp({ ledgerPath, reviewer }) {
     contributionManifests,
   );
   const privateUsage = createUsageHandler(store, receiverPrivateKeyPath);
-  const trainingRuns = [];
   return createServer(
     { requestTimeout: 15_000, headersTimeout: 10_000 },
     async (request, response) => {

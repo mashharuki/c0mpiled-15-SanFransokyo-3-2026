@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { createApp } from "./app.mjs";
+import { databasePool, postgresTrainingRuns } from "./training-store.mjs";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 4173);
@@ -16,7 +17,13 @@ const reviewer = requireAuth
       password: process.env.MERIDIAN_PASSWORD,
     }
   : undefined;
-const app = createApp({ ledgerPath, reviewer });
+const pool = process.env.PGHOST ? databasePool() : undefined;
+const app = createApp({
+  ledgerPath,
+  reviewer,
+  trainingRuns: pool && postgresTrainingRuns(pool),
+});
+if (pool) app.once("close", () => pool.end());
 
 app.listen(port, host, () => {
   const address = app.address();
