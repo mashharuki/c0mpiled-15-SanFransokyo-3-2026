@@ -38,7 +38,6 @@
             <li data-step="train"><button class="step" type="button"><span class="stepper__no">2</span>Training</button></li>
             <li data-step="results"><button class="step" type="button"><span class="stepper__no">3</span>Results</button></li>
             <li data-step="use"><button class="step" type="button"><span class="stepper__no">4</span>Use AI</button></li>
-            <li data-step="settle"><button class="step" type="button"><span class="stepper__no">5</span>Licensing</button></li>
           </ol>
           <div class="user">
             <span class="credits"><small>Credits</small><strong id="credits">$0</strong></span>
@@ -65,7 +64,7 @@
           <div class="summary">
             <div><span>Projects</span><strong id="sum-projects">—</strong></div>
             <div><span>Live models</span><strong id="sum-live">—</strong></div>
-            <div><span>Your licensing revenue / mo</span><strong id="sum-revenue">—</strong></div>
+            <div><span>Partner companies</span><strong id="sum-partners">—</strong></div>
             <div><span>Credits</span><strong id="sum-credits">—</strong></div>
           </div>
           <div id="project-list" class="project-list"></div>
@@ -83,7 +82,7 @@
           <div><span>Participants</span><strong id="kpi-participants">4</strong><small id="kpi-participants-sub"></small></div>
           <div><span>Data contributed</span><strong id="kpi-data">3 / 4</strong><small id="kpi-data-sub"></small></div>
           <div><span>Your ownership share</span><strong id="kpi-share">—</strong><small id="kpi-share-sub"></small></div>
-          <div><span>Your licensing revenue</span><strong id="kpi-earned">$0.00</strong><small id="kpi-earned-sub"></small></div>
+          <div><span>Your training spend</span><strong id="kpi-spent">$0</strong><small id="kpi-spent-sub"></small></div>
         </section>
 
         <!-- 1 · Data -->
@@ -244,27 +243,8 @@
               </div>
             </aside>
           </div>
-          <div class="view__foot"><button id="to-settle" class="button button--primary" type="button">Licensing →</button></div>
         </section>
 
-        <!-- 5 · Licensing -->
-        <section class="panel view" data-view="settle" hidden>
-          <div class="settle-grid">
-            <form id="pay-form" class="card">
-              <h2>External licensee</h2>
-              <div class="licensee"><span class="mark" style="--tone: #c58bf0">N</span><span><strong>Northwind EV</strong><small>Battery degradation API · $20 / 1M tokens</small></span></div>
-              <fieldset>
-                <legend>Tokens consumed this month</legend>
-                <div id="token-options" class="choices choices--row"></div>
-              </fieldset>
-              <div class="pay__total"><span>Licence fee</span><strong id="estimate">—</strong></div>
-              <button id="pay" class="button button--primary" type="submit">Settle usage</button>
-            </form>
-            <article id="receipt" class="receipt" aria-live="polite">
-              <p class="muted">No usage settled yet</p>
-            </article>
-          </div>
-        </section>
 
         <p class="disclaimer">Illustrative participants and fictional data. No actual arrangement between these companies is implied.</p>
       </main>

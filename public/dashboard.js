@@ -3,10 +3,6 @@
 // data. Participants are illustrative; no real arrangement is implied.
 
 const $ = (id) => document.getElementById(id);
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
 const whole = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -21,8 +17,6 @@ const trainingMs = 16_000; // Demo length; the simulated clock runs faster.
 const minutesPerRound = 14;
 const usdPerMillionTokens = 20;
 const packs = [250, 500, 1_000];
-const computeShare = 0.2;
-const platformShare = 0.15;
 
 // ---------- participants (fictional data) ----------
 
@@ -181,21 +175,6 @@ const sharedAccuracy = accuracy(full);
 const aloneAccuracy = members.map((_, i) => accuracy(1 << i));
 const bestAlone = Math.max(...aloneAccuracy);
 
-// Split integer cents by weight; remainders go to the largest fractions.
-function splitCents(cents, weights) {
-  const raw = weights.map((weight) => cents * weight);
-  const parts = raw.map(Math.floor);
-  let left = cents - parts.reduce((a, b) => a + b, 0);
-  for (const i of raw
-    .map((value, i) => [value - Math.floor(value), i])
-    .sort((a, b) => b[0] - a[0])
-    .map(([, i]) => i)) {
-    if (left-- <= 0) break;
-    parts[i] += 1;
-  }
-  return parts;
-}
-
 // ---------- training options (mocked) ----------
 
 const models = [
@@ -226,11 +205,6 @@ const methods = [
 const roundOptions = [5, 10, 20].map((value) => ({
   id: String(value),
   name: `${value} rounds`,
-  value,
-}));
-const tokenOptions = [10e6, 50e6, 200e6].map((value) => ({
-  id: String(value),
-  name: `${compact.format(value)} tokens`,
   value,
 }));
 
@@ -286,13 +260,12 @@ const initial = () => ({
   trained: false,
   persona: me,
   apiKey: null,
-  tokens: tokenOptions[1].id,
-  earnedCents: 0,
+  spent: 0,
   invites: [],
 });
 let demo = initial();
 
-const order = ["data", "train", "results", "use", "settle"];
+const order = ["data", "train", "results", "use"];
 
 function go(view) {
   demo.step = view;
@@ -325,7 +298,7 @@ const projectAbout = "Predict EV battery degradation across the supply chain";
 const caliperLens = {
   name: "Brake Caliper Quality",
   about: "Root cause of brake-caliper housing defects",
-  status: ["Completed · live v2", "live"],
+  status: ["Completed · in use", "live"],
   tag: "Completed",
   members: [
     ["MaterialWorks", "Raw materials", "#83a9f3", 0.273],
@@ -335,26 +308,23 @@ const caliperLens = {
   stats: [
     ["Accuracy", "85.8%"],
     ["Defect rate", "12.0% → 6.7%"],
-    ["Your revenue / mo", "$1,842"],
+    ["Your share", "22.1%"],
   ],
   details: [
-    ["Licensed to", "2 OEMs"],
-    ["Usage last month", "14.2M tokens"],
-    ["Your earnings to date", "$11,060"],
+    ["Used by", "3 / 3 members"],
+    ["Queries last month", "14.2M tokens"],
+    ["Last retrained", "Nov 2026"],
   ],
 };
-const caliperMonthlyCents = 184_200;
 
 function thermalSentinel() {
-  const status = demo.earnedCents
-    ? ["Live · licensed", "live"]
-    : demo.trained
-      ? ["Trained", "live"]
-      : demo.training
-        ? ["Training", "training"]
-        : demo.uploaded
-          ? ["Ready to train", "training"]
-          : ["Collecting data · 3 / 4", "draft"];
+  const status = demo.trained
+    ? ["Trained · in use", "live"]
+    : demo.training
+      ? ["Training", "training"]
+      : demo.uploaded
+        ? ["Ready to train", "training"]
+        : ["Collecting data · 3 / 4", "draft"];
   return {
     name: projectName,
     about: projectAbout,
@@ -369,7 +339,12 @@ function thermalSentinel() {
     stats: [
       ["Accuracy", demo.trained ? percent(sharedAccuracy) : "—"],
       ["Data sources", `${demo.uploaded ? 4 : 3} / 4`],
-      ["Your revenue", money.format(demo.earnedCents / 100)],
+      [
+        "Your share",
+        demo.trained
+          ? percent(shapley[members.findIndex(({ id }) => id === me)])
+          : "—",
+      ],
     ],
   };
 }
@@ -487,9 +462,13 @@ function renderProjects() {
   );
   $("sum-projects").textContent = "2";
   $("sum-live").textContent = String(live.length);
-  $("sum-revenue").textContent = money.format(
-    (caliperMonthlyCents + demo.earnedCents) / 100,
+  const partners = new Set(
+    [
+      ...members.map(({ name }) => name),
+      ...caliperLens.members.map(([name]) => name),
+    ].filter((name) => name !== "Toyota"),
   );
+  $("sum-partners").textContent = String(partners.size);
   $("sum-credits").textContent = whole.format(demo.credits);
 }
 
@@ -960,6 +939,7 @@ async function train() {
   const method = pick(methods, demo.method);
   const rounds = pick(roundOptions, demo.rounds).value;
   demo.credits -= cost;
+  demo.spent += cost;
   demo.training = true;
 
   // Synthetic learning curve that ends exactly at the evaluated accuracy.
@@ -1244,91 +1224,6 @@ function renderAccess() {
   );
 }
 
-// ---------- 5 · licensing ----------
-
-function renderLicensing() {
-  choices($("token-options"), tokenOptions, "tokens", (option) =>
-    whole.format((option.value / 1e6) * usdPerMillionTokens),
-  );
-  const tokens = pick(tokenOptions, demo.tokens).value;
-  $("estimate").textContent = whole.format(
-    (tokens / 1e6) * usdPerMillionTokens,
-  );
-}
-
-function settle(event) {
-  event.preventDefault();
-  const tokens = pick(tokenOptions, demo.tokens).value;
-  const gross = Math.round((tokens / 1e6) * usdPerMillionTokens * 100);
-  const compute = Math.floor(gross * computeShare);
-  const platform = Math.floor(gross * platformShare);
-  const pool = gross - compute - platform;
-  const payouts = splitCents(pool, shapley);
-
-  const head = node("div", undefined, "receipt__head");
-  head.append(
-    node("strong", money.format(gross / 100), "receipt__gross"),
-    node("small", `Northwind EV · ${compact.format(tokens)} tokens`, "muted"),
-  );
-  const bar = node("div", undefined, "split-bar split-bar--tall");
-  splitBar(bar, [
-    { value: compute, color: "#5b6b80" },
-    { value: platform, color: "#c58bf0" },
-    ...members.map(({ color }, i) => ({ value: payouts[i], color })),
-  ]);
-  const fixed = node("ul", undefined, "legend");
-  fixed.append(
-    legendRow(
-      "#5b6b80",
-      "Compute & hosting (20%)",
-      money.format(compute / 100),
-    ),
-    legendRow("#c58bf0", "Platform (15%)", money.format(platform / 100)),
-  );
-  const poolHead = node("p", undefined, "pool-head");
-  poolHead.append(
-    node("span", "Contributor pool (65%) · by attribution"),
-    node("b", money.format(pool / 100)),
-  );
-  const contributors = node("ul", undefined, "legend");
-  contributors.append(
-    ...members.map(({ id, name, color }, i) =>
-      legendRow(
-        color,
-        `${name} · ${percent(shapley[i])}`,
-        money.format(payouts[i] / 100),
-        id === me,
-      ),
-    ),
-  );
-  const mine = payouts[members.findIndex(({ id }) => id === me)];
-  const you = node("div", undefined, "you-receive");
-  you.append(
-    node("span", "Toyota receives"),
-    node("strong", money.format(mine / 100)),
-  );
-  $("receipt").replaceChildren(
-    head,
-    bar,
-    fixed,
-    poolHead,
-    contributors,
-    you,
-    node(
-      "code",
-      `Receipt ${crypto.randomUUID?.() ?? randomHex(16)}`,
-      "receipt__id",
-    ),
-  );
-  $("receipt").classList.remove("pop");
-  void $("receipt").offsetWidth;
-  $("receipt").classList.add("pop");
-  demo.earnedCents += mine;
-  render();
-}
-
-// ---------- render ----------
-
 // Progress survives a reload (per tab). In-flight uploads/training are not
 // saved, so a reload mid-run returns to the last settled state.
 const stateKey = "meridian-demo-state";
@@ -1353,6 +1248,9 @@ function loadState() {
     // The live training view isn't restorable; land on the next stable step.
     if (demo.step === "training")
       demo.step = demo.trained ? "results" : "train";
+    // Older saved sessions may point at the removed licensing step.
+    if (demo.step === "settle") demo.step = "use";
+    if (demo.reached === "settle") demo.reached = "use";
     models.push(...(saved.customModels ?? []));
     if (!pick(models, demo.model)) demo.model = "transformer";
     Object.assign(memberById[me], saved.upload);
@@ -1385,10 +1283,10 @@ function renderParticipantKpis() {
     ? "Based on your contribution"
     : "Set after training";
 
-  $("kpi-earned").textContent = money.format(demo.earnedCents / 100);
-  $("kpi-earned-sub").textContent = demo.earnedCents
-    ? "From external licensing"
-    : "No licensing yet";
+  $("kpi-spent").textContent = whole.format(demo.spent);
+  $("kpi-spent-sub").textContent = demo.spent
+    ? `${whole.format(demo.credits)} credits left`
+    : "Training not started";
 }
 
 function render() {
@@ -1399,7 +1297,6 @@ function render() {
   renderInvites();
   renderSetup();
   if (demo.trained) renderResults();
-  renderLicensing();
   go(demo.step);
   saveState();
 }
@@ -1410,7 +1307,6 @@ function restart() {
   memberById[me].file = "fleet_operating_data.parquet";
   memberById[me].bytes = 1_200_000_000;
   models.length = builtInModels;
-  $("receipt").replaceChildren(node("p", "No usage settled yet", "muted"));
   $("chat").replaceChildren();
   $("menu-list").hidden = true;
   renderPersonas();
@@ -1465,7 +1361,6 @@ function boot() {
   $("start").addEventListener("click", train);
   $("to-results").addEventListener("click", () => go("results"));
   $("to-use").addEventListener("click", () => go("use"));
-  $("to-settle").addEventListener("click", () => go("settle"));
   $("byo-toggle").addEventListener("click", () => {
     $("byo").hidden = !$("byo").hidden;
   });
@@ -1499,7 +1394,6 @@ function boot() {
   $("mcp-copy").addEventListener("click", () =>
     copy($("mcp-config").textContent, $("mcp-copy")),
   );
-  $("pay-form").addEventListener("submit", settle);
   $("invite-toggle").addEventListener("click", () => {
     $("invite-form").hidden = !$("invite-form").hidden;
     if (!$("invite-form").hidden) $("invite-company").focus();
