@@ -60,7 +60,7 @@ assert.ok(
 );
 assert.match(
   dashboard,
-  /<script\b[^>]*src="dashboard\.js"/,
+  /<script\b[^>]*src="dashboard\.js(?:\?v=[0-9a-f]{10})?"/,
   "The live dashboard must load its script",
 );
 await readFile(new URL("app/dashboard.js", dist));
