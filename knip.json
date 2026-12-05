@@ -8,6 +8,5 @@
       "docs/.vitepress/theme/index.{js,ts,mjs,mts,cjs,cts}"
     ]
   },
-  "treatConfigHintsAsErrors": true,
-  "ignoreDependencies": ["constructs"]
+  "treatConfigHintsAsErrors": true
 }
