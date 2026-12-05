@@ -75,3 +75,16 @@ CDK exposes the endpoint in `TrainingDatabaseEndpoint`. Applications use `PGHOST
 After deploying this revision and exporting any evidence you need, run `cdk destroy MeridianReviewer --app 'node infra/app.mjs' --region ap-northeast-1` with the deployment profile. This deletes the database, its automated backups, EFS including the signing key, generated secrets, dataset object versions and the application log group. Application, database-initialization and bucket-cleanup logs use the same one-day retention. Check CloudFormation for `DELETE_COMPLETE`.
 
 The reviewer DNS record and supplied ACM certificate are managed outside this stack. Remove the reviewer record and any dedicated, unused certificate separately. Check for pre-existing recovery points or manual snapshots and application-specific assets in the shared CDK bootstrap repository and bucket. Keep shared infrastructure and assets used by other stacks.
+
+## Reviewer check on the deployed UI
+
+On December 5, 2026, an authenticated Chromium session exercised the Tokyo reviewer service. The projects page opened with zero API requests. Its upload, training progress, chat, and key generation are browser simulations. Use the two live tools to evaluate backend behavior.
+
+| Browser action                                | Observed result                                                                                                                                                                                                                              |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Submit the training form at `/train`          | `POST /api/training-runs` returned 201 for run `a7497ce5-3778-4857-9c24-88c1c1b1ea80`. The displayed model fingerprint and benchmark matched the response. A separate GET returned both the new run and a run saved before task replacement. |
+| Submit an unmatched scenario at `/evaluation` | `POST /api/usage` returned 422 with `NO_PRIVATE_MATCH`. The receipt count stayed the same.                                                                                                                                                   |
+| Submit a matching scenario and replay it      | The API returned 201 for receipt `137c3f2d-13ba-457b-a5bc-63694336bc4a`. The payouts summed to 10,000 simulated cents. Replay returned the same receipt ID.                                                                                  |
+| Verify the ledger and inspect its export      | The audit verified three private inference proofs. The exported checkpoint matched the audited head. The new receipt bound the PSI match and inference proof to the same input commitment.                                                   |
+
+Candidate training uses synthetic records. The proof workflow uses a published model version. Uploading a file in the projects simulation does not supply training records, and completing a candidate run does not activate it for inference.
