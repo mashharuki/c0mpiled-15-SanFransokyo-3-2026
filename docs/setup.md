@@ -1,10 +1,10 @@
-# 環境セットアップ
+# Environment setup
 
-CI と同じ Node.js 22 系（22.12.0 以上）と、`package.json` で固定した pnpm 10.33.0 を用意する。
+Use Node.js 22.12.0 or later, as in CI, and pnpm 10.33.0, as pinned in `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
 npm run verify
 ```
 
-Git、CodeGraph、Serena を含む Factory の初期化には `npm run setup` を使う。既存の `core.hooksPath` がある場合は、その設定先の pre-push フックに `npm run verify` を組み込む。既存設定がない場合、セットアップがリポジトリの `.githooks` を設定する。
+Run `npm run setup` to initialize the Factory with Git, CodeGraph, and Serena. If `core.hooksPath` is already configured, add `npm run verify` to the pre-push hook in that directory. Otherwise, setup configures the repository's `.githooks` directory.

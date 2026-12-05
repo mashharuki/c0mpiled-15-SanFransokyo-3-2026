@@ -1,33 +1,33 @@
-# PSI と ZKML バックエンドの検証
+# PSI and ZKML backend verification
 
-| 要求                | 検証方法                                                                                                                                                              |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PRIV-001 / PRIV-002 | 独立した入力ファイルを使い、RFC 9497 の照合で一致・不一致を確認。応答の差し替え、暗号文の変更、署名済みコミットメントの変更を拒否。                                   |
-| PRIV-003 / PRIV-004 | Noir が学習済みモデルの整数重みでリスクを計算し、Barretenberg が UltraHonk 証明を生成・検証。証明バイト、リスク、重み、コンテキスト、入力コミットメントの変更を拒否。 |
-| PRIV-005            | API で許諾 → PSI → 署名・証明検証 → 精算を実行。不一致で 422、許諾なしで 403、異なるリクエストへの ID 再利用で 409。同時再送で同一取引を 1 件だけ記録。               |
-| PRIV-006            | V1/V2 それぞれの証明と重みを保持し、公開レシートのメタデータとエクスポート内の完全な証明を照合。CLI でエクスポートを再検証。                                          |
-| PRIV-007            | HTTP の応答とエクスポートから生の照合 ID、非公開特徴量、ソルトを除外。デスクトップとモバイルから通常操作を検証。                                                      |
+| Requirement         | Verification                                                                                                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PRIV-001 / PRIV-002 | Used independent input files to test matches and misses under RFC 9497. Rejected a substituted response, altered ciphertext, and an altered signed commitment.                                                                                       |
+| PRIV-003 / PRIV-004 | Noir computed risk using integer weights from the trained model. Barretenberg generated and verified the UltraHonk proof. Changes to proof bytes, risk, weights, context, or input commitment caused rejection.                                      |
+| PRIV-005            | The API performed licensing, PSI, signature and proof verification, and settlement in that order. A miss returned 422, a license denial returned 403, and ID reuse for a different request returned 409. Concurrent retries produced one settlement. |
+| PRIV-006            | Retained the proofs and weights for V1 and V2. Checked the public receipt metadata against the full proof in the export and reverified the export with the CLI.                                                                                      |
+| PRIV-007            | Kept raw matching IDs, private features, and salts out of HTTP responses and exports. Checked the normal flow on desktop and mobile.                                                                                                                 |
 
-## 実行結果
+## Results
 
-- Node.js 22.23.5 の `npm run verify` は、製品・暗号テスト 18 件、Bash 検証 6 件、静的チェックと工程サイトビルドが成功。
-- 有効な照合レシートと推論証明を使い、同じリリースから受信側の公開鍵を省略すると検証が失敗することを確認。
-- ネットワークが制限された環境で、コピーした公開 CRS を `CRS_PATH` に指定して監査 JSON を検証。`valid: true`、`privateProofs.verified: 1` を確認。
-- Playwright Chromium のデスクトップ・モバイル E2E 2 件が成功。各ブラウザで照合不一致を拒否し、V1 と V2 の実際の証明を生成、検証、ダウンロードした。
-- 空の CRS キャッシュから公開パラメータを取得し、Node.js 22 で UltraHonk の証明生成・検証を含むテスト 3 件が成功。
+- On Node.js 22.23.5, `npm run verify` passed all 18 product and cryptography tests, six Bash checks, static checks, and the documentation build.
+- A valid match receipt and inference proof passed verification with the receiver key on the release. Removing that key caused verification to fail.
+- In a network-restricted environment, the CLI verified the audit JSON using a copied public CRS cache specified by `CRS_PATH`. It returned `valid: true` and `privateProofs.verified: 1`.
+- Both Chromium E2E tests passed, one on desktop and one on mobile. Each browser exercised match rejection, then generated, verified, and downloaded proofs for V1 and V2.
+- Three tests passed on Node.js 22 with an initially empty CRS cache, including UltraHonk proof generation and verification after downloading the public parameters.
 
-## 失敗と修正
+## Failures and fixes
 
-- 旧 API テストが平文推論の確率を要求していた。証明の公開出力であるリスクと、PSI と ZKML が同じ入力コミットメントを使うことを検証するように変更した。
-- 監査 CLI の標準出力に Noir のコンパイル進捗が混ざった。進捗は標準エラーへ出し、標準出力を検証結果 JSON 専用にした。
-- GitHub Actions の初回実行で、Barretenberg 6.0.0 が圧縮 CRS のサイズを拒否した。要求点数を圧縮 CRS の読み込み単位である 131,072 点に合わせ、空のキャッシュを使って再検証した。[失敗した CI 実行](https://github.com/mashharuki/c0mpiled-15-SanFransokyo-3-2026/actions/runs/47501145639)
+- The old API tests expected a probability from plaintext inference. The updated tests check the risk class exposed by the proof and verify that PSI and ZKML use the same input commitment.
+- Noir compilation progress appeared on the audit CLI's standard output. The CLI now sends progress to standard error and reserves standard output for the JSON verification result.
+- In its initial GitHub Actions run, Barretenberg 6.0.0 rejected the compressed CRS size. The fix requests 131,072 points, the compressed loading block size, and was verified with an empty cache. [Failed CI run](https://github.com/mashharuki/c0mpiled-15-SanFransokyo-3-2026/actions/runs/47501145639)
 
-## 信頼境界
+## Trust boundary
 
-RFC 9497 の VOPRF で照合し、照合結果を受信側が署名する。学習済みの整数モデルと受信側の公開鍵は版ごとに台帳へ固定し、実行時の証明が同じコンテキストと特徴量コミットメントに結び付くことを検証する。監査時はエクスポートとは別に保管したチェックポイントを使う。初回の証明と再検証では Barretenberg の公開 CRS を取得する場合がある。 [RFC 9497](https://www.rfc-editor.org/rfc/rfc9497.html) · [Noir の証明と検証](https://www.noir-lang.org/docs/getting_started_manually)
+The parties match records using the RFC 9497 VOPRF, and the receiver signs the result. The ledger pins the trained integer model and receiver public key for each version. Verification checks that the inference proof binds to the same context and feature commitment. Auditors use a checkpoint kept separately from the export. The first proof or reverification may download Barretenberg's public CRS. [RFC 9497](https://www.rfc-editor.org/rfc/rfc9497.html) · [Noir proving and verification](https://www.noir-lang.org/docs/getting_started_manually)
 
-オフライン監査では公開 CRS を事前に用意し、`CRS_PATH` でキャッシュを指定する。[オフライン監査の準備](../demo.md#オフライン監査の準備)
+For offline audit, prepare the public CRS in advance and point `CRS_PATH` to its cache directory. [Prepare for offline audit](../demo.md#prepare-for-offline-audit)
 
-動作環境は同一ホストのプロセス分離。受信側は一致した特徴量を読み、証明ワーカーへ渡す。照合の署名は受信側の主張を認証する。データの真正性と学習過程の証明、実組織間の分散運用、実送金は今回の範囲外。
+The sender and receiver are separate processes on the same host. The receiver reads the matched features and passes them to the proof worker. Its signature authenticates its assertion about the match. Authenticating source data, proving training, operating across independent organizations, and transferring real payments are outside the current demo scope.
 
-組織が独自に用意した合成 JSON を使う場合は `PSI_SENDER_DATA_PATH` と `PSI_RECEIVER_DATA_PATH` を指定できる。送信側の行は `{capabilityId, id, signal}`、受信側の行は `{capabilityId, id, scenarioId, signals}`。ID は機能内で一意の ASCII 文字列、各機能で最大 64 行。配備済み Ed25519 鍵を使う場合は `PSI_RECEIPT_PRIVATE_KEY_PATH` と `PSI_RECEIPT_PUBLIC_KEY_PATH` をセットで指定する。
+To use separately prepared synthetic JSON files, set `PSI_SENDER_DATA_PATH` and `PSI_RECEIVER_DATA_PATH`. Sender rows contain `{capabilityId, id, signal}`. Receiver rows contain `{capabilityId, id, scenarioId, signals}`. IDs are ASCII strings unique within each capability. Each file accepts up to 64 rows per capability. To use a provisioned Ed25519 key, set both `PSI_RECEIPT_PRIVATE_KEY_PATH` and `PSI_RECEIPT_PUBLIC_KEY_PATH`.
