@@ -49,6 +49,9 @@ test("DEP-001 / PRIV-001/005/006: privately match, prove and settle a licensed p
   await expect(
     page.getByRole("heading", { name: "AI projects" }),
   ).toBeVisible();
+  await expect(page.locator("#status")).toContainText("0 recorded receipts");
+  await expect(page.locator("#history")).toHaveText("No candidate runs yet.");
+  await expect(page.locator("#capabilities li").first()).toBeVisible();
   await page.getByRole("link", { name: "Proofs and audit" }).click();
   await expect(page).toHaveURL(`${demo.baseUrl}/evaluation`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(

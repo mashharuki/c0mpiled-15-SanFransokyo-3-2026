@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Converge · Live workspace</title>
+    <link rel="icon" href="/logo.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/dashboard.css">
+    <script type="module" src="/live.js"></script>
+  </head>
+  <body class="dash">
+    <header class="site-header"><div class="site-header__inner">
+      <a class="brand" href="/home"><img class="brand-mark" src="/logo.svg" alt="" width="32" height="32"><span><strong>Converge</strong><small>Intelligence Exchange</small></span></a>
+    </div></header>
+    <main class="container dash-main">
+      <h1>AI projects</h1>
+      <p>Train candidates on synthetic supply-chain signals, or run a licensed prediction against the published model.</p>
+      <p><a class="button button--primary" href="/evaluation">Proofs and audit</a> <a class="button button--secondary" href="/train">Train a candidate</a></p>
+      <p id="status" role="status">Loading workspace…</p>
+      <section id="workspace" class="panel" hidden>
+        <h2>Published capabilities</h2><p id="version"></p><ul id="capabilities"></ul>
+        <h2>Latest settlement</h2><p id="receipt"></p>
+      </section>
+      <section class="panel"><h2>Recent candidate runs</h2><p id="history" role="status">Loading training history…</p><ul id="runs"></ul></section>
+    </main>
+  </body>
+</html>

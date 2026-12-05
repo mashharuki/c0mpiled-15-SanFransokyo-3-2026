@@ -7,7 +7,7 @@
 1. [Train a candidate on AWS](https://meridian-review.mashharuki.com/train). Choose the data sources and compare benchmark results and contribution shares across runs.
 2. [Run a private prediction and verify its receipt](https://meridian-review.mashharuki.com/evaluation). Use a published model to test a private match, inspect the simulated payout, and verify the audit ledger. Training a candidate does not publish it.
 
-The [projects dashboard](https://meridian-review.mashharuki.com/home) illustrates the proposed product workflow. Its project uploads, invitations, training progress, chat responses and API keys are simulated in the browser. The [public walkthrough](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/app/) and [product overview](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/) are available without a reviewer login.
+The [live workspace](https://meridian-review.mashharuki.com/home) loads published capabilities, receipts and candidate history from the reviewer API. The [public product simulation](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/app/) illustrates uploads, invitations, chat and API keys using browser-local examples. [Product overview](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/)
 
 ## How data and payments flow
 

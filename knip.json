@@ -1,6 +1,11 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": ["public/app.js", "public/dashboard.js", "public/train.js"],
+  "entry": [
+    "public/app.js",
+    "public/live.js",
+    "public/dashboard.js",
+    "public/train.js"
+  ],
   "vitepress": {
     "entry": [
       "docs/.vitepress/config.{js,ts,mjs,mts,cjs,cts}",

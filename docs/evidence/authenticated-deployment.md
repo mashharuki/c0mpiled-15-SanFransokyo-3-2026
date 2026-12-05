@@ -78,7 +78,7 @@ The reviewer DNS record and supplied ACM certificate are managed outside this st
 
 ## Reviewer check on the deployed UI
 
-On December 5, 2026, an authenticated Chromium session exercised the Tokyo reviewer service. The projects page opened with zero API requests. Its upload, training progress, chat, and key generation are browser simulations. Use the two live tools to evaluate backend behavior.
+On December 5, 2026, an authenticated Chromium session exercised the Tokyo reviewer service. Before the live workspace update, the projects page opened with zero API requests. That client-side workflow remains available in the Pages simulation. The new live entry reads published capabilities and settlements from `/api/state` and candidate history from `/api/training-runs`. Use the two live tools to evaluate backend behavior.
 
 | Browser action                                | Observed result                                                                                                                                                                                                                              |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
