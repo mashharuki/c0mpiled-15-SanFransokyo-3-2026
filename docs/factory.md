@@ -4,6 +4,8 @@
 
 ## 自動チェック
 
+`main` への push で検証が通ると、VitePress で生成した工程サイトが GitHub Pages に公開される。公開先のサブパスは Pages の設定から取得する。 [公開サイト](https://mashharuki.github.io/c0mpiled-15-SanFransokyo-3-2026/)
+
 `npm run verify` で静的チェック、製品テスト、工程サイトのビルドを実行する。GitHub Actions は push と pull request で同じチェックに加えて Chromium のデスクトップとモバイルの E2E を実行し、成功時に工程サイトのビルド成果物を保存する。[セットアップ](setup.md)で Git フックを有効にすると、push 前にも `npm run verify` が実行される。
 
 | コマンド                   | 検証内容                                                                                               |
