@@ -23,7 +23,7 @@ test("PRIV-001/005/006: privately match, prove and settle a licensed prediction"
   const cryptoTimeout = { timeout: 50_000 };
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
-  await page.goto(demo.baseUrl);
+  await page.goto(`${demo.baseUrl}/home`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Programmable IP",
   );

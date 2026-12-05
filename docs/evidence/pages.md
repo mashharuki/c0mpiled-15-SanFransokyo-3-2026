@@ -12,7 +12,7 @@ GitHub Pages was configured to publish from GitHub Actions, but CI only saved th
 
 ## Documentation checks
 
-`npm run docs:verify` builds the site and checks the generated files. VitePress checks internal links. The verification script checks the homepage language, the diagram URL and alternative text, the SVG's embedded Draw.io source, and the legacy redirect and audit anchors. Pull requests run these checks under the root URL. On `main`, the documentation job uses the actual GitHub Pages URL prefix and publishes its verified artifact once the product checks pass. [GitHub Actions](https://github.com/mashharuki/c0mpiled-15-SanFransokyo-3-2026/actions/workflows/factory.yml)
+`npm run docs:verify` builds the site and checks the generated files. VitePress checks internal links. The verification script checks the homepage language, the diagram URL and alternative text, the SVG's embedded Draw.io source, and the legacy redirect and audit anchors, and the live dashboard entry point. Pull requests run these checks under the root URL. On `main`, the documentation job uses the actual GitHub Pages URL prefix and publishes its verified artifact once the product checks pass. [GitHub Actions](https://github.com/mashharuki/c0mpiled-15-SanFransokyo-3-2026/actions/workflows/factory.yml)
 
 To update the diagram, open `docs/public/diagrams/software-factory.svg` in Draw.io and export it as SVG with **Include a copy of my diagram** selected. Keep the SVG's `<title>` for standalone accessibility and update the homepage alternative text if the flow changes. Then run `npm run docs:verify`.
 

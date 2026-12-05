@@ -525,7 +525,12 @@ const staticTypes = new Map([
 ]);
 
 async function serveAsset(pathname, response) {
-  const aliases = { "/": "index.html", "/dashboard": "dashboard.html" };
+  // The dashboard is the main page; the original evaluation app lives at /home.
+  const aliases = {
+    "/": "dashboard.html",
+    "/dashboard": "dashboard.html",
+    "/home": "index.html",
+  };
   const name = aliases[pathname] ?? pathname.slice(1);
   const type = staticTypes.get(extname(name));
   if (!type || !/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name)) {

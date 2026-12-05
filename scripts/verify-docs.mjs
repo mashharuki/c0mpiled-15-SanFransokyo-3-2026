@@ -5,9 +5,9 @@ const dist = new URL("../docs/.vitepress/dist/", import.meta.url);
 const diagramPath = "diagrams/software-factory.svg";
 const demoTarget = "./setup#run-the-local-demo";
 const base = process.env.DOCS_BASE || "/";
-const [home, diagram, legacyDemo, setup] = await Promise.all(
-  ["index.html", diagramPath, "demo.html", "setup.html"].map((path) =>
-    readFile(new URL(path, dist), "utf8"),
+const [home, diagram, legacyDemo, setup, dashboard] = await Promise.all(
+  ["index.html", diagramPath, "demo.html", "setup.html", "app/index.html"].map(
+    (path) => readFile(new URL(path, dist), "utf8"),
   ),
 );
 
@@ -54,6 +54,17 @@ assert.match(
   "The offline audit heading must exist",
 );
 
+assert.ok(
+  home.includes(`href="${base}app/"`),
+  "The live dashboard must be linked under the Pages base path",
+);
+assert.match(
+  dashboard,
+  /<script\b[^>]*src="dashboard\.js"/,
+  "The live dashboard must load its script",
+);
+await readFile(new URL("app/dashboard.js", dist));
+
 console.log(
-  "Verified the English homepage, editable diagram, Pages URL prefix, and demo and audit anchors.",
+  "Verified the English homepage, editable diagram, Pages URL prefix, demo and audit anchors, and live dashboard.",
 );
