@@ -1,0 +1,11 @@
+[mcp_servers.serena]
+command = "serena"
+args = ["start-mcp-server", "--project", ".", "--context", "codex", "--open-web-dashboard", "false"]
+startup_timeout_sec = 30
+
+[mcp_servers.codegraph]
+command = "codegraph"
+args = ["serve", "--mcp", "--path", "."]
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
