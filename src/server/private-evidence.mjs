@@ -52,7 +52,7 @@ export function configurePrivateEvidence(ledgerPath) {
 
 export function contextForUsage(usage, release, published) {
   const fields = [
-    protocolVersion,
+    release.proofPolicy.id,
     usage.requestId,
     usage.customerId,
     usage.capabilityId,
@@ -113,7 +113,7 @@ export async function inspectPrivateResult(
 ) {
   const proofPolicy = release?.proofPolicy;
   if (
-    proofPolicy?.id !== protocolVersion ||
+    ![protocolVersion, "meridian-private-usage-v1"].includes(proofPolicy?.id) ||
     typeof proofPolicy.receiverPublicKey !== "string" ||
     proofPolicy.receiverPublicKey.length === 0
   ) {

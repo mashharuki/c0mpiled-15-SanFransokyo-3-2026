@@ -13,6 +13,15 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: converge_test
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -28,6 +37,13 @@ jobs:
         run: npm run infra:synth
       - name: Test model, usage, and audit contracts
         run: npm test
+      - name: Verify training history persistence and database grants
+        run: npm run test:postgres
+        env:
+          PGHOST: 127.0.0.1
+          PGDATABASE: converge_test
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
       - name: Verify authenticated container and persisted proof
         run: docker build -t meridian-reviewer-local . && npm run test:container
       - name: Install Chromium

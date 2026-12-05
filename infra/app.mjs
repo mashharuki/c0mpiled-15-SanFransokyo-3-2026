@@ -14,7 +14,9 @@ import {
   aws_logs as logs,
   aws_ecs_patterns as patterns,
   RemovalPolicy,
+  aws_rds as rds,
   Stack,
+  aws_s3 as s3,
   aws_secretsmanager as secrets,
 } from "aws-cdk-lib";
 
@@ -40,7 +42,8 @@ const cluster = new ecs.Cluster(stack, "Cluster", { vpc });
 const fileSystem = new efs.FileSystem(stack, "Evidence", {
   vpc,
   encrypted: true,
-  removalPolicy: RemovalPolicy.RETAIN,
+  enableAutomaticBackups: false,
+  removalPolicy: RemovalPolicy.DESTROY,
 });
 const accessPoint = fileSystem.addAccessPoint("EvidenceWriter", {
   path: "/meridian",
@@ -48,6 +51,7 @@ const accessPoint = fileSystem.addAccessPoint("EvidenceWriter", {
   posixUser: { uid: "1000", gid: "1000" },
 });
 const password = new secrets.Secret(stack, "ReviewerPassword", {
+  removalPolicy: RemovalPolicy.DESTROY,
   generateSecretString: { passwordLength: 40, excludePunctuation: true },
 });
 const task = new ecs.FargateTaskDefinition(stack, "Task", {
@@ -78,19 +82,112 @@ task.addToTaskRolePolicy(
   }),
 );
 const logGroup = new logs.LogGroup(stack, "Logs", {
-  retention: logs.RetentionDays.ONE_WEEK,
+  retention: logs.RetentionDays.ONE_DAY,
+  removalPolicy: RemovalPolicy.DESTROY,
 });
-const container = task.addContainer("Meridian", {
-  image: ecs.ContainerImage.fromAsset(
-    fileURLToPath(new URL("../", import.meta.url)),
+const datasets = new s3.Bucket(stack, "Datasets", {
+  blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+  encryption: s3.BucketEncryption.S3_MANAGED,
+  enforceSSL: true,
+  versioned: true,
+  autoDeleteObjects: true,
+  removalPolicy: RemovalPolicy.DESTROY,
+  lifecycleRules: [{ abortIncompleteMultipartUploadAfter: Duration.days(7) }],
+  cors: [
     {
-      platform: assets.Platform.LINUX_ARM64,
+      allowedOrigins: [
+        `https://${hostname.valueAsString}`,
+        "http://127.0.0.1:4173",
+      ],
+      allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET],
+      allowedHeaders: ["*"],
     },
+  ],
+});
+// The bucket cleanup provider uses a low-level Lambda without a log group.
+const cleanupHandler = stack.node
+  .findChild("Custom::S3AutoDeleteObjectsCustomResourceProvider")
+  .node.findChild("Handler");
+cleanupHandler.addPropertyOverride(
+  "LoggingConfig.LogGroup",
+  logGroup.logGroupName,
+);
+const database = new rds.DatabaseInstance(stack, "TrainingDatabase", {
+  vpc,
+  // Reuse the deployed subnets without renumbering either ECS or EFS.
+  vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
+  publiclyAccessible: false,
+  engine: rds.DatabaseInstanceEngine.postgres({
+    version: rds.PostgresEngineVersion.VER_16,
+  }),
+  instanceType: ec2.InstanceType.of(
+    ec2.InstanceClass.T4G,
+    ec2.InstanceSize.MICRO,
   ),
-  environment: { MERIDIAN_REVIEWER: "reviewer" },
-  secrets: { MERIDIAN_PASSWORD: ecs.Secret.fromSecretsManager(password) },
+  credentials: rds.Credentials.fromGeneratedSecret("converge_admin"),
+  databaseName: "converge",
+  allocatedStorage: 20,
+  storageType: rds.StorageType.GP3,
+  storageEncrypted: true,
+  multiAz: false,
+  backupRetention: Duration.days(1),
+  deleteAutomatedBackups: true,
+  deletionProtection: false,
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+database.secret.applyRemovalPolicy(RemovalPolicy.DESTROY);
+const appPassword = new secrets.Secret(stack, "TrainingAppPassword", {
+  generateSecretString: { passwordLength: 40, excludePunctuation: true },
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+const databaseEnv = {
+  PGHOST: database.dbInstanceEndpointAddress,
+  PGPORT: database.dbInstanceEndpointPort,
+  PGDATABASE: "converge",
+  CONVERGE_RDS_TLS: "1",
+};
+const image = ecs.ContainerImage.fromAsset(
+  fileURLToPath(new URL("../", import.meta.url)),
+  {
+    platform: assets.Platform.LINUX_ARM64,
+  },
+);
+const container = task.addContainer("Meridian", {
+  image,
+  environment: {
+    ...databaseEnv,
+    PGUSER: "converge_app",
+    MERIDIAN_REVIEWER: "reviewer",
+    S3_BUCKET: datasets.bucketName,
+    APP_ORIGIN: `https://${hostname.valueAsString}`,
+  },
+  secrets: {
+    PGPASSWORD: ecs.Secret.fromSecretsManager(appPassword),
+    MERIDIAN_PASSWORD: ecs.Secret.fromSecretsManager(password),
+  },
   logging: ecs.LogDrivers.awsLogs({ streamPrefix: "meridian", logGroup }),
 });
+const prepare = task.addContainer("PrepareTrainingDatabase", {
+  image,
+  essential: false,
+  command: ["node", "src/server/prepare-training-db.mjs"],
+  environment: { ...databaseEnv, PGUSER: "converge_admin" },
+  secrets: {
+    PGPASSWORD: ecs.Secret.fromSecretsManager(database.secret, "password"),
+    CONVERGE_APP_PASSWORD: ecs.Secret.fromSecretsManager(appPassword),
+  },
+  logging: ecs.LogDrivers.awsLogs({ streamPrefix: "db-init", logGroup }),
+});
+container.addContainerDependencies({
+  container: prepare,
+  condition: ecs.ContainerDependencyCondition.SUCCESS,
+});
+task.addToTaskRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+    resources: [datasets.arnForObjects("datasets/*")],
+  }),
+);
 container.addPortMappings({ containerPort: 4173 });
 container.addMountPoints({
   sourceVolume: "evidence",
@@ -116,9 +213,16 @@ const service = new patterns.ApplicationLoadBalancedFargateService(
     idleTimeout: Duration.seconds(120),
   },
 );
+database.connections.allowDefaultPortFrom(service.service);
 fileSystem.connections.allowDefaultPortFrom(service.service);
 service.service.node.addDependency(fileSystem.mountTargetsAvailable);
-service.targetGroup.configureHealthCheck({ path: "/healthz" });
+// Allow the full HTTPS request timeout for in-flight proofs during a single-writer handoff.
+service.targetGroup.setAttribute("deregistration_delay.timeout_seconds", "120");
+service.targetGroup.configureHealthCheck({
+  path: "/healthz",
+  interval: Duration.seconds(10),
+  healthyThresholdCount: 2,
+});
 
 new CfnOutput(stack, "ReviewerUrl", {
   value: `https://${hostname.valueAsString}/home`,
@@ -128,5 +232,9 @@ new CfnOutput(stack, "DnsTarget", {
 });
 new CfnOutput(stack, "ReviewerPasswordSecretArn", {
   value: password.secretArn,
+});
+new CfnOutput(stack, "DatasetBucket", { value: datasets.bucketName });
+new CfnOutput(stack, "TrainingDatabaseEndpoint", {
+  value: database.dbInstanceEndpointAddress,
 });
 app.synth();

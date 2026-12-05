@@ -32,7 +32,12 @@ test("DEP-001 / PRIV-001/005/006: privately match, prove and settle a licensed p
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   expect((await fetch(`${demo.baseUrl}/healthz`)).status).toBe(200);
-  for (const path of ["/home", "/api/state", "/api/audit/export"]) {
+  for (const path of [
+    "/home",
+    "/evaluation",
+    "/api/state",
+    "/api/audit/export",
+  ]) {
     expect((await fetch(`${demo.baseUrl}${path}`)).status).toBe(401);
   }
   const unauthenticated = await fetch(`${demo.baseUrl}/api/usage`, {
@@ -41,6 +46,11 @@ test("DEP-001 / PRIV-001/005/006: privately match, prove and settle a licensed p
   expect(unauthenticated.status).toBe(401);
   await page.goto(demo.baseUrl);
   await expect(page).toHaveURL(`${demo.baseUrl}/home`);
+  await expect(
+    page.getByRole("heading", { name: "AI projects" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Proofs and audit" }).click();
+  await expect(page).toHaveURL(`${demo.baseUrl}/evaluation`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Programmable IP",
   );

@@ -34,7 +34,10 @@ export function getPayouts(grossCents, allocations, organizations, terms) {
     },
     {
       kind: "platform",
-      recipientId: "converge-platform",
+      recipientId:
+        terms.platformRecipient === "Meridian Platform"
+          ? "meridian-platform"
+          : "converge-platform",
       name: terms.platformRecipient,
       cents: platformCents,
       shareBps: terms.platformBps,

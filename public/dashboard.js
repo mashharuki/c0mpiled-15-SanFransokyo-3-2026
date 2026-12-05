@@ -1591,7 +1591,12 @@ function boot() {
   loadState();
   renderSuggestions();
   renderAccess();
-  if (sessionStorage.getItem("converge-demo-login")) showApp();
+  const liveWorkspace =
+    !document.querySelector('meta[name="converge-api"][content="none"]') &&
+    location.protocol !== "file:";
+  $("live-tools").hidden = !liveWorkspace;
+  $("logout").hidden = liveWorkspace;
+  if (liveWorkspace || sessionStorage.getItem("converge-demo-login")) showApp();
   else {
     $("login").hidden = false;
     $("app").hidden = true;
