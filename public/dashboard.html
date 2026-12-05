@@ -60,7 +60,18 @@
               <h1>AI projects</h1>
               <p class="muted">Shared AI models in your Meridian workspace</p>
             </div>
+            <button id="new-project" class="button button--primary" type="button" aria-expanded="false" aria-controls="project-form">+ New project</button>
           </div>
+          <form id="project-form" class="invite" hidden>
+            <label class="field">Project name<input class="input" id="project-name" required maxlength="60" placeholder="e.g. Charging Network Load"></label>
+            <label class="field">What should the model predict?<input class="input" id="project-goal" required maxlength="100" placeholder="e.g. Peak demand at fast-charging sites"></label>
+            <label class="field invite__wide">Invite partner companies<input class="input" id="project-partners" maxlength="120" placeholder="Comma-separated, e.g. Bosch, CATL"></label>
+            <div class="invite__actions">
+              <span class="muted small">Invitations are simulated. No email is sent.</span>
+              <button id="project-cancel" class="button button--quiet" type="button">Cancel</button>
+              <button class="button button--primary" type="submit">Create project</button>
+            </div>
+          </form>
           <div class="summary">
             <div><span>Projects</span><strong id="sum-projects">—</strong></div>
             <div><span>Completed models</span><strong id="sum-live">—</strong></div>

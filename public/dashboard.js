@@ -262,6 +262,7 @@ const initial = () => ({
   apiKey: null,
   spent: 0,
   invites: [],
+  projects: [],
 });
 let demo = initial();
 
@@ -409,7 +410,7 @@ function thermalSentinel() {
   };
 }
 
-function projectCard(project, { featured, onOpen, expanded }) {
+function projectCard(project, { featured, onOpen, expanded, openLabel }) {
   const card = node(
     "button",
     undefined,
@@ -485,11 +486,12 @@ function projectCard(project, { featured, onOpen, expanded }) {
   card.append(
     node(
       "span",
-      featured
-        ? "Open project →"
-        : expanded
-          ? "Hide results ↑"
-          : "View results ↓",
+      openLabel ??
+        (featured
+          ? "Open project →"
+          : expanded
+            ? "Hide results ↑"
+            : "View results ↓"),
       "project__open",
     ),
   );
@@ -498,10 +500,62 @@ function projectCard(project, { featured, onOpen, expanded }) {
 }
 
 let reliabilityOpen = false;
+const draftPalette = ["#83a9f3", "#68e4c2", "#efbd82", "#c58bf0", "#8ad8f0"];
+
+// Projects the user creates: Toyota plus invited partners, waiting for data.
+function draftProject({ name, goal, partners }) {
+  return {
+    name,
+    about: goal,
+    status: partners.length
+      ? [`Draft · ${partners.length} invited`, "draft"]
+      : ["Draft · no partners yet", "draft"],
+    tag: "New project",
+    members: [
+      ["Toyota", "Vehicle manufacturer", "#f08a8a"],
+      ...partners.map((partner, i) => [
+        partner,
+        "Invited",
+        draftPalette[i % draftPalette.length],
+      ]),
+    ],
+    stats: [
+      ["Accuracy", "—"],
+      ["Data sources", `1 / ${partners.length + 1}`],
+      ["Your share", "—"],
+    ],
+  };
+}
+
+function createProject(event) {
+  event.preventDefault();
+  const partners = [
+    ...new Set(
+      $("project-partners")
+        .value.split(",")
+        .map((partner) => partner.trim())
+        .filter((partner) => partner && partner.toLowerCase() !== "toyota"),
+    ),
+  ].slice(0, 8);
+  demo.projects.push({
+    name: $("project-name").value.trim(),
+    goal: $("project-goal").value.trim(),
+    partners,
+  });
+  closeProjectForm();
+  render();
+}
+
+function closeProjectForm() {
+  $("project-form").reset();
+  $("project-form").hidden = true;
+  $("new-project").setAttribute("aria-expanded", "false");
+}
 
 function renderProjects() {
   const current = thermalSentinel();
   const completed = reliabilityProject();
+  const drafts = demo.projects.map(draftProject);
   $("project-list").replaceChildren(
     projectCard(current, {
       featured: true,
@@ -517,16 +571,26 @@ function renderProjects() {
         renderProjects();
       },
     }),
+    ...drafts.map((project) =>
+      projectCard(project, {
+        openLabel: "Waiting for partners",
+        onOpen: () => {
+          $("project-note").textContent =
+            `${project.name} starts collecting data once invited partners accept.`;
+        },
+      }),
+    ),
   );
   const live = [current, completed].filter(
     ({ status }) => status[1] === "live",
   );
-  $("sum-projects").textContent = "2";
+  $("sum-projects").textContent = String(2 + drafts.length);
   $("sum-live").textContent = String(live.length);
   const partners = new Set(
     [
       ...members.map(({ name }) => name),
       ...completed.members.map(([name]) => name),
+      ...drafts.flatMap(({ members }) => members.map(([name]) => name)),
     ].filter((name) => name !== "Toyota"),
   );
   $("sum-partners").textContent = String(partners.size);
@@ -1466,6 +1530,14 @@ function boot() {
   $("mcp-copy").addEventListener("click", () =>
     copy($("mcp-config").textContent, $("mcp-copy")),
   );
+  $("new-project").addEventListener("click", () => {
+    if (!$("project-form").hidden) return closeProjectForm();
+    $("project-form").hidden = false;
+    $("new-project").setAttribute("aria-expanded", "true");
+    $("project-name").focus();
+  });
+  $("project-cancel").addEventListener("click", closeProjectForm);
+  $("project-form").addEventListener("submit", createProject);
   $("invite-toggle").addEventListener("click", () => {
     $("invite-form").hidden = !$("invite-form").hidden;
     if (!$("invite-form").hidden) $("invite-company").focus();
