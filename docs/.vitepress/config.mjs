@@ -54,8 +54,6 @@ export default defineConfig({
     nav: [
       { text: "Overview", link: "/" },
       { text: "Software Factory", link: "/factory" },
-      { text: "Evidence", link: "/evidence/" },
-      { text: "Setup", link: "/setup" },
       demoLink,
       liveDashboardLink,
     ],
