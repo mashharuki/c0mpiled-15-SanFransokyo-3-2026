@@ -174,33 +174,48 @@ const shapley = (() => {
 const sharedAccuracy = accuracy(full);
 const aloneAccuracy = members.map((_, i) => accuracy(1 << i));
 const bestAlone = Math.max(...aloneAccuracy);
+const bestAloneName = members[aloneAccuracy.indexOf(bestAlone)].name;
 
 // ---------- training options (mocked) ----------
 
+// Plain names for the video; the technical name shows on hover.
 const models = [
   {
     id: "gbm",
-    name: "Gradient-boosted trees",
-    note: "Fast",
+    name: "Decision trees",
+    tech: "Gradient-boosted trees",
+    note: "Fast and low cost · good for tables of sensor data",
     tokensPerRound: 0.8e6,
   },
   {
     id: "transformer",
-    name: "Temporal Transformer",
-    note: "Recommended",
+    name: "Time-series AI",
+    tech: "Temporal Transformer",
+    note: "Recommended · learns how batteries change over time",
     tokensPerRound: 2.4e6,
   },
   {
     id: "foundation",
-    name: "Foundation model fine-tune",
-    note: "Most capable",
+    name: "Large pre-trained AI",
+    tech: "Foundation model fine-tune",
+    note: "Most accurate · highest cost",
     tokensPerRound: 6e6,
   },
 ];
 const builtInModels = models.length;
 const methods = [
-  { id: "federated", name: "Federated", multiplier: 1 },
-  { id: "federated-dp", name: "Federated + privacy", multiplier: 1.2 },
+  {
+    id: "federated",
+    name: "Private training",
+    note: "Data never leaves each company",
+    multiplier: 1,
+  },
+  {
+    id: "federated-dp",
+    name: "Extra privacy",
+    note: "Adds noise so no record can be traced · +20% cost",
+    multiplier: 1.2,
+  },
 ];
 const roundOptions = [5, 10, 20].map((value) => ({
   id: String(value),
@@ -707,6 +722,7 @@ function choices(target, list, key, detail, locked) {
         render();
       });
       const text = node("span");
+      if (item.tech) label.title = item.tech;
       text.append(node("strong", item.name));
       const extra = detail?.(item);
       if (extra) text.append(node("small", extra));
@@ -727,7 +743,7 @@ function renderSetup() {
       `${model.note} · ${compact.format(model.tokensPerRound)} tokens/round`,
     locked,
   );
-  choices($("methods"), methods, "method", undefined, locked);
+  choices($("methods"), methods, "method", (method) => method.note, locked);
   choices($("rounds"), roundOptions, "rounds", undefined, locked);
   $("byo-toggle").hidden = locked;
   if (locked) $("byo").hidden = true;
@@ -901,7 +917,7 @@ function drawChart(points, rounds) {
     { offset: "100%", "stop-color": "#68e4c2", "stop-opacity": "0" },
     fade,
   );
-  for (const value of [0.5, 0.7, 0.9]) {
+  for (const value of [0.5, 0.9]) {
     svg(
       "line",
       { x1: 0, x2: width, y1: y(value), y2: y(value), class: "chart__grid" },
@@ -909,9 +925,15 @@ function drawChart(points, rounds) {
     );
     svg(
       "text",
-      { x: 4, y: y(value) - 4, class: "chart__tick" },
+      // The curve starts at 50%, so that label sits below the line.
+      {
+        x: 4,
+        y: value === 0.5 ? y(value) + 13 : y(value) - 4,
+        class: "chart__tick",
+      },
       root,
-    ).textContent = `${Math.round(value * 100)}%`;
+    ).textContent =
+      value === 0.5 ? "50% · coin flip" : `${Math.round(value * 100)}%`;
   }
   svg(
     "line",
@@ -987,7 +1009,11 @@ async function train() {
   $("run-status").dataset.state = "running";
   $("run-status").lastChild.textContent = "Training";
   $("run-done").hidden = true;
+  $("run-gain").hidden = true;
   $("run-log").replaceChildren();
+  $("legend-shared").textContent = `All ${members.length} companies together`;
+  $("legend-best").textContent =
+    `Best company alone (${bestAloneName}) · ${percent(bestAlone)}`;
   drawGraph();
   go("training");
   render();
@@ -1038,6 +1064,9 @@ async function train() {
   runLog(
     `Model ready · ${percent(sharedAccuracy)} vs ${percent(bestAlone)} best single company`,
   );
+  $("run-gain").textContent =
+    `+${((sharedAccuracy - bestAlone) * 100).toFixed(1)} points from sharing data`;
+  $("run-gain").hidden = false;
   $("run-done").hidden = false;
   render();
 }

@@ -187,9 +187,10 @@
             </figure>
             <div class="run__side">
               <div class="chart">
-                <div class="chart__head"><span>Degradation prediction accuracy</span><strong id="run-acc">—</strong></div>
+                <div class="chart__head"><span>How often the AI predicts battery degradation correctly</span><strong id="run-acc">—</strong></div>
                 <svg id="chart" viewBox="0 0 400 170" aria-hidden="true"></svg>
-                <div class="chart__legend"><span><i class="swatch swatch--shared"></i>Shared model</span><span><i class="swatch swatch--best"></i>Best single company</span></div>
+                <div class="chart__legend"><span><i class="swatch swatch--shared"></i><b id="legend-shared">All companies together</b></span><span><i class="swatch swatch--best"></i><b id="legend-best">Best company alone</b></span><span class="chart__axis">Training rounds →</span></div>
+                <p id="run-gain" class="chart__gain" hidden></p>
               </div>
               <dl class="stats">
                 <div class="stat"><dt>Tokens</dt><dd id="run-tokens">0</dd></div>

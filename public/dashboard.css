@@ -938,6 +938,25 @@
   font-size: 0.72rem;
 }
 
+.chart__legend b {
+  font-weight: 600;
+}
+
+.chart__axis {
+  margin-left: auto;
+}
+
+.chart__gain {
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #68e4c21f;
+  color: var(--signal-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  animation: pop 0.3s ease both;
+}
+
 .chart__legend span {
   display: inline-flex;
   align-items: center;
