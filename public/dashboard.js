@@ -1,4 +1,4 @@
-// Meridian dashboard: EV battery-degradation storyline.
+// Converge dashboard: EV battery-degradation storyline.
 // Everything here is a self-contained, client-side simulation with fictional
 // data. Participants are illustrative; no real arrangement is implied.
 
@@ -293,7 +293,7 @@ function go(view) {
 const projectName = "EV Battery Health";
 const projectAbout = "Predict EV battery degradation across the supply chain";
 
-// The completed project is the consortium served by the Meridian backend
+// The completed project is the consortium served by the Converge backend
 // (GET /api/state and /api/evaluations). Without the backend (for example
 // on GitHub Pages) it falls back to the backend's default state, Model V1.
 const palette = ["#83a9f3", "#68e4c2", "#efbd82"];
@@ -315,7 +315,7 @@ let reliability = reliabilityFallback;
 
 async function loadReliability() {
   // Static builds (GitHub Pages) have no backend: keep the fallback.
-  if (document.querySelector('meta[name="meridian-api"]')?.content === "none")
+  if (document.querySelector('meta[name="converge-api"]')?.content === "none")
     return;
   const get = async (path) => {
     const response = await fetch(path, { signal: AbortSignal.timeout(3000) });
@@ -365,7 +365,7 @@ function reliabilityProject() {
     name: "Industrial Reliability",
     about: "Predict equipment failures and late deliveries",
     status: [`Completed · ${reliability.version}`, "live"],
-    tag: reliability.live ? "Completed · Meridian API" : "Completed",
+    tag: reliability.live ? "Completed · Converge API" : "Completed",
     members: reliability.orgs,
     stats: [
       ["Accuracy", percent(reliability.accuracy)],
@@ -603,7 +603,7 @@ function renderProjects() {
     const link = node("a", "Open the evaluation app →");
     link.href = "/home#evaluation";
     note.append(
-      "Industrial Reliability is served by the Meridian backend. ",
+      "Industrial Reliability is served by the Converge backend. ",
       link,
     );
   }
@@ -1341,8 +1341,8 @@ function submitQuestion() {
   ask(question);
 }
 
-const apiBase = "https://api.meridian.example/v1";
-const mcpUrl = "https://mcp.meridian.example/battery-intel/sse";
+const apiBase = "https://api.converge.example/v1";
+const mcpUrl = "https://mcp.converge.example/battery-intel/sse";
 const endpoints = [
   ["Predict", `POST ${apiBase}/models/battery-intel/predict`],
   ["Chat", `POST ${apiBase}/chat`],
@@ -1373,7 +1373,7 @@ function renderAccess() {
   $("mcp-config").textContent = JSON.stringify(
     {
       mcpServers: {
-        "meridian-battery": {
+        "converge-battery": {
           url: mcpUrl,
           headers: { Authorization: `Bearer ${key ?? "<API_KEY>"}` },
         },
@@ -1386,7 +1386,7 @@ function renderAccess() {
 
 // Progress survives a reload (per tab). In-flight uploads/training are not
 // saved, so a reload mid-run returns to the last settled state.
-const stateKey = "meridian-demo-state";
+const stateKey = "converge-demo-state";
 
 function saveState() {
   if (demo.training || demo.uploading) return;
@@ -1475,7 +1475,7 @@ function restart() {
 }
 
 function showApp() {
-  sessionStorage.setItem("meridian-demo-login", "1");
+  sessionStorage.setItem("converge-demo-login", "1");
   $("login").hidden = true;
   $("app").hidden = false;
   render();
@@ -1488,7 +1488,7 @@ function boot() {
     showApp();
   });
   $("logout").addEventListener("click", () => {
-    sessionStorage.removeItem("meridian-demo-login");
+    sessionStorage.removeItem("converge-demo-login");
     restart();
     $("login").hidden = false;
     $("app").hidden = true;
@@ -1555,7 +1555,7 @@ function boot() {
     if (event.target === $("access")) $("access").close();
   });
   $("key-new").addEventListener("click", () => {
-    demo.apiKey = `mrd_test_${randomHex(16)}`;
+    demo.apiKey = `cvg_test_${randomHex(16)}`;
     renderAccess();
   });
   $("key-copy").addEventListener("click", () =>
@@ -1585,7 +1585,7 @@ function boot() {
   loadState();
   renderSuggestions();
   renderAccess();
-  if (sessionStorage.getItem("meridian-demo-login")) showApp();
+  if (sessionStorage.getItem("converge-demo-login")) showApp();
   else {
     $("login").hidden = false;
     $("app").hidden = true;

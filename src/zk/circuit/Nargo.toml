@@ -1,5 +1,5 @@
 [package]
-name = "meridian_inference"
+name = "converge_inference"
 type = "bin"
 compiler_version = "1.0.0"
-authors = ["Meridian"]
+authors = ["Converge"]

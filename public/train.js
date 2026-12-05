@@ -1,4 +1,4 @@
-// Meridian training page: real candidate training on the backend
+// Converge training page: real candidate training on the backend
 // (specs/003-training-runs). Only the credits are a browser-side mock.
 
 const byId = (id) => document.getElementById(id);
@@ -9,7 +9,7 @@ const usd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 const colors = ["#83a9f3", "#68e4c2", "#efbd82", "#c58bf0"];
-const creditsKey = "meridian-train-credits";
+const creditsKey = "converge-train-credits";
 const freeCredits = 500;
 const examplesPerDollar = 64; // Mock price: $1 per 64 example-sources.
 
@@ -542,7 +542,7 @@ async function boot() {
     byId("backend").textContent = "Backend offline";
     byId("backend").classList.add("pill--warn");
     setError(
-      `The Meridian backend is not reachable (${error.message}). Start it with npm start and reload.`,
+      `The Converge backend is not reachable (${error.message}). Start it with npm start and reload.`,
     );
   }
 }

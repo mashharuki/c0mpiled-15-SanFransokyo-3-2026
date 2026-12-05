@@ -11,7 +11,7 @@ const demoLink = { text: "Live dashboard", link: "/app/", target: "_self" };
 
 export default defineConfig({
   lang: "en",
-  title: "c0mpiled-15 | Software Factory",
+  title: "Converge | Software Factory",
   description:
     "Development and verification evidence for Programmable IP for Co-Evolving AI",
   base: process.env.DOCS_BASE || "/",
@@ -33,7 +33,7 @@ export default defineConfig({
     }
     html = html.replace(
       "<head>",
-      '<head>\n    <meta name="meridian-api" content="none">',
+      '<head>\n    <meta name="converge-api" content="none">',
     );
     await writeFile(join(target, "index.html"), html);
   },
@@ -53,7 +53,7 @@ export default defineConfig({
           { text: "Evidence index", link: "/evidence/" },
           { text: "Quality checks", link: "/evidence/quality-checks" },
           {
-            text: "Meridian product verification",
+            text: "Converge product verification",
             link: "/evidence/programmable-ip",
           },
           { text: "Private inference", link: "/evidence/private-inference" },

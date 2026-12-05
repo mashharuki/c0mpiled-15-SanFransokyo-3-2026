@@ -22,7 +22,7 @@ function transcriptHash(result) {
 }
 
 test("PSI: independent datasets join the selected record; the receipt binds the private witness", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "meridian-psi-"));
+  const directory = await mkdtemp(join(tmpdir(), "converge-psi-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const senderDataPath = join(directory, "sender.json");
   const receiverDataPath = join(directory, "receiver.json");

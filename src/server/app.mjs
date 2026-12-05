@@ -675,7 +675,7 @@ async function route(
       ensureWritable(audit);
       response.setHeader(
         "Content-Disposition",
-        'attachment; filename="meridian-audit.json"',
+        'attachment; filename="converge-audit.json"',
       );
       return json(response, 200, { checkpoint: audit.head, ledger });
     }

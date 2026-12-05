@@ -10,7 +10,7 @@ import {
 import { Noir } from "@noir-lang/noir_js";
 import { compile, createFileManager } from "@noir-lang/noir_wasm";
 
-const scheme = "meridian-noir-ultrahonk-bn254-v1";
+const scheme = "converge-noir-ultrahonk-bn254-v1";
 const proofOptions = { verifierTarget: "evm" };
 const shiftedThreshold = 3 * 32768;
 // This circuit and the pinned Barretenberg 6.0.0 proof target emit 274 fields.

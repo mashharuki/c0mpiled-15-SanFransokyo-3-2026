@@ -203,7 +203,7 @@ export default {
   <section class="meridian-flow" aria-labelledby="meridian-flow-heading">
     <div class="meridian-flow__intro">
       <p class="meridian-flow__eyebrow">System Architecture</p>
-      <h2 id="meridian-flow-heading">How data and money move through Meridian</h2>
+      <h2 id="meridian-flow-heading">How data and money move through Converge</h2>
       <p class="meridian-flow__lead">
         Private data stays with its owner; verified predictions trigger deterministic royalty payouts tied to the active model version.
       </p>

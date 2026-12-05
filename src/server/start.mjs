@@ -4,12 +4,12 @@ import { createApp } from "./app.mjs";
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 4173);
 const ledgerPath = resolve(
-  process.env.DEMO_LEDGER_PATH ?? ".factory-local/meridian-private-ledger.json",
+  process.env.DEMO_LEDGER_PATH ?? ".factory-local/converge-private-ledger.json",
 );
 const app = createApp({ ledgerPath });
 
 app.listen(port, host, () => {
   const address = app.address();
   const urlHost = host.includes(":") ? `[${host}]` : host;
-  console.log(`Meridian demo: http://${urlHost}:${address.port}`);
+  console.log(`Converge demo: http://${urlHost}:${address.port}`);
 });

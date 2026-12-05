@@ -36,10 +36,10 @@ Run `npm run verify` for static checks, product tests, and documentation verific
 | Spec Kit      | The specification workflow that records requirements, acceptance criteria, and implementation tasks.                                                                             |
 | gstack        | The agent workflows we use for planning, review, and browser quality assurance.                                                                                                  |
 | CI            | Continuous integration. GitHub Actions runs reproducible checks on pushes and pull requests.                                                                                     |
-| PSI           | Private set intersection. Meridian uses it to match identifiers held by two parties without exposing the full set of identifiers to the other party.                             |
+| PSI           | Private set intersection. Converge uses it to match identifiers held by two parties without exposing the full set of identifiers to the other party.                             |
 | VOPRF         | Verifiable oblivious pseudorandom function. It lets one party obtain a keyed result for a blinded input and verify how the result was produced.                                  |
 | ZKML          | Zero-knowledge machine learning. Here, an inference proof lets an auditor check the risk result against the pinned model and input commitment while the features remain private. |
 | CRS           | Common reference string. The prover and verifier use these public parameters, which can be cached for an offline audit.                                                          |
-| Shapley value | The average change in score when a contributor joins every possible ordering of contributors. Meridian uses it to calculate contribution shares.                                 |
+| Shapley value | The average change in score when a contributor joins every possible ordering of contributors. Converge uses it to calculate contribution shares.                                 |
 
 [Engineering evidence](evidence/index.md)

@@ -5,7 +5,7 @@ export const policy = {
   computeBps: 2000,
   platformBps: 1500,
   computeRecipient: "Northstar Compute",
-  platformRecipient: "Meridian Platform",
+  platformRecipient: "Converge Platform",
 };
 
 const basisPoints = 10_000;
@@ -34,7 +34,7 @@ export function getPayouts(grossCents, allocations, organizations, terms) {
     },
     {
       kind: "platform",
-      recipientId: "meridian-platform",
+      recipientId: "converge-platform",
       name: terms.platformRecipient,
       cents: platformCents,
       shareBps: terms.platformBps,

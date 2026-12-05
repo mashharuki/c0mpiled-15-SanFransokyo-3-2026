@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createApp } from "../../src/server/app.mjs";
 
 export async function createDemoHarness() {
-  const directory = await mkdtemp(join(tmpdir(), "meridian-api-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "converge-api-test-"));
   const ledgerPath = join(directory, "ledger.json");
   let server;
   let baseUrl;

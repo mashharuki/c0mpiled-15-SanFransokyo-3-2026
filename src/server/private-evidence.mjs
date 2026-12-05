@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { verifyPrivateMatchReceipt } from "../psi/index.mjs";
 import { verifyInference } from "../zk/inference.mjs";
 
-const protocolVersion = "meridian-private-usage-v1";
+const protocolVersion = "converge-private-usage-v1";
 
 export function configurePrivateEvidence(ledgerPath) {
   const configuredPrivate = process.env.PSI_RECEIPT_PRIVATE_KEY_PATH;

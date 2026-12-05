@@ -1,4 +1,4 @@
-# Meridian product verification
+# Converge product verification
 
 Run on December 5, 2026, with Node.js 22.23.5, pnpm 10.33.0, macOS, and Playwright Chromium.
 

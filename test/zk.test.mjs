@@ -32,7 +32,7 @@ test("UltraHonk verifies private inference and rejects altered claims or proof",
   const proof = await proveInference(high);
   assert.equal(proof.risk, "high");
   assert.equal(proof.inputCommitment, inputCommitment);
-  assert.equal(proof.scheme, "meridian-noir-ultrahonk-bn254-v1");
+  assert.equal(proof.scheme, "converge-noir-ultrahonk-bn254-v1");
   assert.match(proof.circuitId, /^[a-f0-9]{64}$/);
   assert.equal(Buffer.from(proof.proof, "base64").length, 8768);
   assert.equal(Object.hasOwn(proof, "signals"), false);
