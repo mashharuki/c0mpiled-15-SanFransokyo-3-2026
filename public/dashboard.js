@@ -293,29 +293,89 @@ function go(view) {
 const projectName = "EV Battery Health";
 const projectAbout = "Predict EV battery degradation across the supply chain";
 
-// A finished earlier project (fictional data, same synthetic numbers as the
-// original materials demo). It is read-only: clicking shows its results.
-const caliperLens = {
-  name: "Brake Caliper Quality",
-  about: "Root cause of brake-caliper housing defects",
-  status: ["Completed · in use", "live"],
-  tag: "Completed",
-  members: [
-    ["MaterialWorks", "Raw materials", "#83a9f3", 0.273],
-    ["Forge Industries", "Components", "#68e4c2", 0.506],
-    ["Toyota", "Vehicle assembly", "#f08a8a", 0.221],
+// The completed project is the consortium served by the Meridian backend
+// (GET /api/state and /api/evaluations). Without the backend (for example
+// on GitHub Pages) it falls back to the backend's default state, Model V1.
+const palette = ["#83a9f3", "#68e4c2", "#efbd82"];
+const reliabilityFallback = {
+  live: false,
+  version: "Model V1",
+  accuracy: 194 / 240,
+  sampleCount: 240,
+  orgs: [
+    ["MaterialWorks", "Materials data", palette[0], 0.4234],
+    ["Forge Industries", "Expert labels", palette[1], 0.2748],
+    ["Meridian Logistics", "Operational feedback", palette[2], 0.3018],
   ],
-  stats: [
-    ["Accuracy", "85.8%"],
-    ["Defect rate", "12.0% → 6.7%"],
-    ["Your share", "22.1%"],
-  ],
-  details: [
-    ["Used by", "3 / 3 members"],
-    ["Queries last month", "14.2M tokens"],
-    ["Last retrained", "Nov 2026"],
-  ],
+  capabilities: "Equipment Failure · Delivery Risk",
+  contributions: "8 / 8 verified",
+  audit: "Valid",
 };
+let reliability = reliabilityFallback;
+
+async function loadReliability() {
+  const get = async (path) => {
+    const response = await fetch(path, { signal: AbortSignal.timeout(3000) });
+    if (!response.ok) throw new Error(`${path} ${response.status}`);
+    return response.json();
+  };
+  try {
+    const state = await get("/api/state");
+    const [capability] = state.capabilities;
+    const evaluation = await get(
+      `/api/evaluations?capabilityId=${encodeURIComponent(capability.id)}&versionId=${encodeURIComponent(state.activeVersionId)}`,
+    );
+    const shares = new Map(
+      evaluation.allocations.map(({ organizationId, shareBps }) => [
+        organizationId,
+        shareBps / 10_000,
+      ]),
+    );
+    const verified = state.contributions.filter(({ verified }) => verified);
+    reliability = {
+      live: true,
+      version:
+        state.versions.find(({ id }) => id === state.activeVersionId)?.name ??
+        state.activeVersionId,
+      accuracy: evaluation.fullCorrect / evaluation.sampleCount,
+      sampleCount: evaluation.sampleCount,
+      orgs: state.organizations.map(({ id, name, role }, i) => [
+        name,
+        role,
+        palette[i % palette.length],
+        shares.get(id) ?? 0,
+      ]),
+      capabilities: state.capabilities.map(({ name }) => name).join(" · "),
+      contributions: `${verified.length} / ${state.contributions.length} verified`,
+      audit: state.audit.valid
+        ? `Valid · ${state.audit.count} event${state.audit.count === 1 ? "" : "s"}`
+        : "Invalid",
+    };
+  } catch {
+    reliability = reliabilityFallback;
+  }
+  renderProjects();
+}
+
+function reliabilityProject() {
+  return {
+    name: "Industrial Reliability",
+    about: "Predict equipment failures and late deliveries",
+    status: [`Completed · ${reliability.version}`, "live"],
+    tag: reliability.live ? "Completed · Meridian API" : "Completed",
+    members: reliability.orgs,
+    stats: [
+      ["Accuracy", percent(reliability.accuracy)],
+      ["Active model", reliability.version],
+      ["Benchmark", `${reliability.sampleCount} cases`],
+    ],
+    details: [
+      ["Capabilities", reliability.capabilities],
+      ["Contributions", reliability.contributions],
+      ["Audit chain", reliability.audit],
+    ],
+  };
+}
 
 function thermalSentinel() {
   const status = demo.trained
@@ -437,10 +497,11 @@ function projectCard(project, { featured, onOpen, expanded }) {
   return card;
 }
 
-let caliperOpen = false;
+let reliabilityOpen = false;
 
 function renderProjects() {
   const current = thermalSentinel();
+  const completed = reliabilityProject();
   $("project-list").replaceChildren(
     projectCard(current, {
       featured: true,
@@ -449,15 +510,15 @@ function renderProjects() {
         render();
       },
     }),
-    projectCard(caliperLens, {
-      expanded: caliperOpen,
+    projectCard(completed, {
+      expanded: reliabilityOpen,
       onOpen: () => {
-        caliperOpen = !caliperOpen;
+        reliabilityOpen = !reliabilityOpen;
         renderProjects();
       },
     }),
   );
-  const live = [current, caliperLens].filter(
+  const live = [current, completed].filter(
     ({ status }) => status[1] === "live",
   );
   $("sum-projects").textContent = "2";
@@ -465,11 +526,21 @@ function renderProjects() {
   const partners = new Set(
     [
       ...members.map(({ name }) => name),
-      ...caliperLens.members.map(([name]) => name),
+      ...completed.members.map(([name]) => name),
     ].filter((name) => name !== "Toyota"),
   );
   $("sum-partners").textContent = String(partners.size);
   $("sum-credits").textContent = whole.format(demo.credits);
+  const note = $("project-note");
+  note.replaceChildren();
+  if (reliability.live) {
+    const link = node("a", "Open the evaluation app →");
+    link.href = "/home#evaluation";
+    note.append(
+      "Industrial Reliability is served by the Meridian backend. ",
+      link,
+    );
+  }
 }
 
 // ---------- 1 · data ----------
@@ -1280,7 +1351,7 @@ function renderParticipantKpis() {
   const mine = shapley[members.findIndex(({ id }) => id === me)];
   $("kpi-share").textContent = demo.trained ? percent(mine) : "—";
   $("kpi-share-sub").textContent = demo.trained
-    ? "Based on your contribution"
+    ? "Exact Shapley on held-out accuracy"
     : "Set after training";
 
   $("kpi-spent").textContent = whole.format(demo.spent);
@@ -1322,6 +1393,7 @@ function showApp() {
 }
 
 function boot() {
+  loadReliability();
   $("login-form").addEventListener("submit", (event) => {
     event.preventDefault();
     showApp();
