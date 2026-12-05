@@ -216,7 +216,13 @@ const service = new patterns.ApplicationLoadBalancedFargateService(
 database.connections.allowDefaultPortFrom(service.service);
 fileSystem.connections.allowDefaultPortFrom(service.service);
 service.service.node.addDependency(fileSystem.mountTargetsAvailable);
-service.targetGroup.configureHealthCheck({ path: "/healthz" });
+// Allow the full HTTPS request timeout for in-flight proofs during a single-writer handoff.
+service.targetGroup.setAttribute("deregistration_delay.timeout_seconds", "120");
+service.targetGroup.configureHealthCheck({
+  path: "/healthz",
+  interval: Duration.seconds(10),
+  healthyThresholdCount: 2,
+});
 
 new CfnOutput(stack, "ReviewerUrl", {
   value: `https://${hostname.valueAsString}/home`,
