@@ -258,7 +258,6 @@ const initial = () => ({
   rounds: "10",
   training: false,
   trained: false,
-  persona: me,
   apiKey: null,
   spent: 0,
   invites: [],
@@ -1220,69 +1219,68 @@ function renderResults() {
 
 // ---------- 4 · use the AI ----------
 
-function renderPersonas() {
-  $("personas").replaceChildren(
-    ...members.map((member) => {
-      const tab = node("button", undefined, "persona");
-      tab.type = "button";
-      tab.setAttribute("role", "tab");
-      tab.setAttribute("aria-selected", String(demo.persona === member.id));
-      tab.style.setProperty("--tone", member.color);
-      tab.append(
-        node("span", member.name[0], "mark"),
-        node("strong", member.name),
-      );
-      tab.addEventListener("click", () => {
-        demo.persona = member.id;
-        $("chat").replaceChildren();
-        renderPersonas();
-      });
-      return tab;
+// One shared model: Toyota can ask about any part of the supply chain. Each
+// suggestion draws on the signal a different member contributed.
+const suggestions = [
+  ["toyota", memberById.toyota.question],
+  ["bosch", "Could sensor inaccuracies be contributing to the degradation?"],
+  ["catl", "Which operating conditions accelerate cell degradation?"],
+  ["infineon", "Could power electronics be adding thermal stress to the pack?"],
+];
+const topics = [
+  ["bosch", /sensor|calibrat|bms|diagnos/],
+  ["catl", /cell|condition|temperat|thermal toler|charge curve|capacity/],
+  ["infineon", /power|inverter|semiconductor|switching|conversion/],
+  ["toyota", /risk|degrad|fleet|vehicle|charg|what should|improve/],
+];
+
+function renderSuggestions() {
+  $("suggestion").replaceChildren(
+    ...suggestions.map(([, question]) => {
+      const chip = node("button", question, "suggestion");
+      chip.type = "button";
+      chip.addEventListener("click", () => ask(question));
+      return chip;
     }),
   );
-  const persona = memberById[demo.persona];
-  const suggestion = node("button", persona.question, "suggestion");
-  suggestion.type = "button";
-  suggestion.addEventListener("click", () => ask(persona.question));
-  $("suggestion").replaceChildren(suggestion);
   if (!$("chat").children.length) {
     $("chat").append(
       node(
         "p",
-        `Asking as ${persona.name}. Same shared model, answers tailored to ${persona.role.toLowerCase()} decisions.`,
+        "Ask the shared model about battery degradation across the supply chain.",
         "chat__hint",
       ),
     );
   }
 }
 
-function answerFor(persona, question) {
+function answerFor(question) {
   const text = question.toLowerCase();
-  const routed = members.find(
-    ({ id, name }) => id !== persona.id && text.includes(name.toLowerCase()),
+  const named = members.find(
+    ({ id, name }) => id !== me && text.includes(name.toLowerCase()),
   );
-  if (routed) {
+  if (named && !topics.some(([, pattern]) => pattern.test(text))) {
     return {
-      text: `${routed.name}'s proprietary data stays private. Shared insight relevant to you: the strongest predictor is the combination of ${factors
+      text: `${named.name}'s raw data stays private. Shared insight: the strongest predictor is the combination of ${factors
         .map(([label]) => label.toLowerCase())
         .join(", ")}.`,
     };
   }
-  if (
-    text === persona.question.toLowerCase() ||
-    /risk|degrad|sensor|cell|power|charg|temperat|what should|improve/.test(
-      text,
-    )
-  ) {
-    return { text: persona.answer, actions: persona.actions };
+  const suggested = suggestions.find(
+    ([, suggestion]) => suggestion.toLowerCase() === text,
+  );
+  const id =
+    suggested?.[0] ?? topics.find(([, pattern]) => pattern.test(text))?.[0];
+  if (id) {
+    const { answer, actions, name } = memberById[id];
+    return { text: answer, actions, source: id === me ? undefined : name };
   }
   return {
-    text: `I answer questions about battery degradation using intelligence shared by all four companies. Try: "${persona.question}"`,
+    text: `I answer questions about battery degradation using intelligence shared by all four companies. Try: "${suggestions[0][1]}"`,
   };
 }
 
 async function ask(question) {
-  const persona = memberById[demo.persona];
   const chat = $("chat");
   chat.querySelector(".chat__hint")?.remove();
   chat.append(node("div", question, "msg msg--user"));
@@ -1292,7 +1290,7 @@ async function ask(question) {
   chat.append(reply);
   chat.scrollTop = chat.scrollHeight;
 
-  const { text, actions } = answerFor(persona, question);
+  const { text, actions, source } = answerFor(question);
   const started = performance.now();
   const words = text.split(" ");
   for (let i = 1; i <= words.length; i += 1) {
@@ -1309,7 +1307,7 @@ async function ask(question) {
   reply.append(
     node(
       "small",
-      `${tokens} tokens · ${((performance.now() - started) / 1000).toFixed(1)}s · internal access, not billed · illustrative output`,
+      `${source ? `Draws on ${source}'s contribution · ` : ""}${tokens} tokens · ${((performance.now() - started) / 1000).toFixed(1)}s · illustrative output`,
       "msg__meta",
     ),
   );
@@ -1444,7 +1442,7 @@ function restart() {
   models.length = builtInModels;
   $("chat").replaceChildren();
   $("menu-list").hidden = true;
-  renderPersonas();
+  renderSuggestions();
   renderAccess();
   render();
 }
@@ -1549,7 +1547,7 @@ function boot() {
   $("invite-form").addEventListener("submit", sendInvite);
 
   loadState();
-  renderPersonas();
+  renderSuggestions();
   renderAccess();
   if (sessionStorage.getItem("meridian-demo-login")) showApp();
   else {

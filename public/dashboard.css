@@ -1384,37 +1384,8 @@
 
 .playground {
   display: grid;
-  grid-template-rows: auto minmax(320px, 1fr) auto auto;
+  grid-template-rows: minmax(320px, 1fr) auto auto;
   gap: 12px;
-}
-
-.personas {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.persona {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-raised);
-  color: var(--muted);
-}
-
-.persona .mark {
-  width: 26px;
-  height: 26px;
-  font-size: 0.7rem;
-}
-
-.persona[aria-selected="true"] {
-  border-color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 10%, var(--surface-raised));
-  color: var(--ink);
 }
 
 .chat {
@@ -1488,6 +1459,8 @@
 
 .suggestions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .suggestion {
