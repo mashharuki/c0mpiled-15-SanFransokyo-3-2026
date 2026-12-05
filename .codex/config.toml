@@ -8,4 +8,5 @@ command = "codegraph"
 args = ["serve", "--mcp", "--path", "."]
 
 [mcp_servers.context7]
-url = "https://mcp.context7.com/mcp"
+command = "npx"
+args = [ "--yes", "@upstash/context7-mcp" ]
