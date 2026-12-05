@@ -1,6 +1,6 @@
 # Authenticated Converge reviewer deployment
 
-The reviewer entry point opens the proof-backed evaluation application. The separate dashboard illustrates a possible product workflow, and labels its training simulation and disconnected snapshot.
+The reviewer entry point at `/home` opens the Converge projects dashboard. Its live tools open candidate training at `/train` and the proof-backed evaluation and audit workspace at `/evaluation`. The Pages dashboard illustrates the product workflow with synthetic data.
 
 | Requirement | Check                                                                                                                                                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

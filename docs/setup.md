@@ -11,7 +11,7 @@ Run `npm run setup` to initialize the Factory with Git, CodeGraph, and Serena. I
 
 ## Run the local demo
 
-Run `npm start` and open the evaluation app for the proof and audit walkthrough below. To start a fresh workspace, use `DEMO_LEDGER_PATH=.factory-local/converge-private-judge.json npm start`. Each local ledger serves one workspace. If a process exits unexpectedly and leaves a `.lock` file, stop all processes using that ledger before removing the lock. [Open the local evaluation](http://127.0.0.1:4173/home#evaluation)
+Run `npm start` and open the evaluation app for the proof and audit walkthrough below. To start a fresh workspace, use `DEMO_LEDGER_PATH=.factory-local/converge-private-judge.json npm start`. Each local ledger serves one workspace. If a process exits unexpectedly and leaves a `.lock` file, stop all processes using that ledger before removing the lock. [Open the local evaluation](http://127.0.0.1:4173/evaluation#evaluation)
 
 1. In **Evaluation**, select **Equipment Failure** and compare V1 and V2 on the same 240 synthetic cases. Open **All coalition scores** to inspect how the contributor shares were calculated.
 2. In **Usage**, select **Arc Motors**, **Bearing wear**, and **1 unit**. Check that the receipt shows a private match and a verified inference proof. Try **Unmatched record** or **Demo Visitor** and check that no settlement is added.

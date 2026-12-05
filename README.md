@@ -23,7 +23,7 @@ npm start
 Then open:
 
 - 🖥️ **Dashboard:** http://127.0.0.1:4173
-- 🔬 **Evaluation, Proofs & Audit:** http://127.0.0.1:4173/home
+- 🔬 **Evaluation, Proofs & Audit:** http://127.0.0.1:4173/evaluation
 - 🧠 **Backend Candidate Training:** http://127.0.0.1:4173/train
 
 ## ✅ Verification

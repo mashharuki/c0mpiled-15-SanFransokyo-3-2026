@@ -542,11 +542,11 @@ const staticTypes = new Map([
 ]);
 
 async function serveAsset(pathname, response) {
-  // The dashboard is the main page; the original evaluation app lives at /home.
   const aliases = {
     "/": "dashboard.html",
     "/dashboard": "dashboard.html",
-    "/home": "index.html",
+    "/home": "dashboard.html",
+    "/evaluation": "index.html",
     "/train": "train.html",
   };
   const name = aliases[pathname] ?? pathname.slice(1);
