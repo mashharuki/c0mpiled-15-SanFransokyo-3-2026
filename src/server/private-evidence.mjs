@@ -111,13 +111,20 @@ export async function inspectPrivateResult(
   release,
   published,
 ) {
-  if (release?.proofPolicy?.id !== protocolVersion) return { valid: false };
+  const proofPolicy = release?.proofPolicy;
+  if (
+    proofPolicy?.id !== protocolVersion ||
+    typeof proofPolicy.receiverPublicKey !== "string" ||
+    proofPolicy.receiverPublicKey.length === 0
+  ) {
+    return { valid: false };
+  }
   const options = { weights: published.weights, context };
   const { matchReceipt, inferenceProof } = result ?? {};
   const matchValid = await verifyPrivateMatchReceipt(
     matchReceipt,
     context,
-    release.proofPolicy.receiverPublicKey,
+    proofPolicy.receiverPublicKey,
   );
   if (!matchValid) return { valid: false };
   if (matchReceipt.matched === false && inferenceProof === null) {

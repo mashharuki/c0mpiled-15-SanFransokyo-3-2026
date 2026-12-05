@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { getEvaluation } from "../src/model/demo-model.mjs";
+import { inspectPrivateResult } from "../src/server/private-evidence.mjs";
 import { createDemoHarness } from "./support/demo-server.mjs";
 
 async function setup(t) {
@@ -110,9 +111,13 @@ test("FR-005: licensed usage records an exact-cent settlement using the original
   assert.equal(receipt.benchmarkId, evaluation.benchmarkId);
   assert.equal(receipt.policyId, state.policy.id);
   assert.ok(["low", "high"].includes(receipt.prediction.risk));
-  assert.ok(
-    receipt.prediction.probability >= 0 && receipt.prediction.probability <= 1,
-  );
+  assert.deepEqual(Object.keys(receipt.prediction), ["risk"]);
+  const { context, matchReceipt, inferenceProof } = receipt.privateEvidence;
+  assert.equal(matchReceipt.context, context);
+  assert.equal(matchReceipt.matched, true);
+  assert.equal(inferenceProof.inputCommitment, matchReceipt.inputCommitment);
+  assert.equal(inferenceProof.risk, receipt.prediction.risk);
+  assert.equal(Object.hasOwn(inferenceProof, "proof"), false);
   assert.equal(data.audit.count, state.audit.count + 1);
 
   const byKind = Map.groupBy(receipt.payouts, ({ kind }) => kind);
@@ -202,6 +207,13 @@ test("FR-004/SC-003: licence denial, stale version, and malformed inputs leave t
   ]) {
     assertError(await request("/api/usage", { ...input, ...changes }));
   }
+
+  const unmatched = await request("/api/usage", {
+    ...input,
+    scenarioId: "unmatched-record",
+  });
+  assertError(unmatched, 422);
+  assert.equal(unmatched.data.error.code, "NO_PRIVATE_MATCH");
 
   const { data: after } = await request("/api/state");
   assert.equal(after.audit.count, state.audit.count);
@@ -349,7 +361,47 @@ test("FR-007/SC-004: audit export includes the chain and tampering makes the led
   }
   const clean = verifyOffline(exportPath, original.head);
   assert.equal(clean.status, 0, clean.stderr);
-  assert.equal(JSON.parse(clean.stdout).valid, true);
+  const verified = JSON.parse(clean.stdout);
+  assert.equal(verified.valid, true);
+  assert.deepEqual(verified.privateProofs, {
+    verified: 1,
+    legacy: 0,
+    failed: 0,
+  });
+
+  await t.test(
+    "PRIV-002: a valid match and proof require a receiver key on the release",
+    async () => {
+      const release = original.events[0].payload;
+      const { capabilityId, privateEvidence } = original.events.at(-1).payload;
+      const published = release.assessments.find(
+        (assessment) => assessment.capabilityId === capabilityId,
+      );
+      const { context } = privateEvidence;
+      const knownKey = await inspectPrivateResult(
+        privateEvidence,
+        context,
+        release,
+        published,
+      );
+      assert.equal(knownKey.valid, true);
+      assert.equal(knownKey.matched, true);
+
+      const missingKey = {
+        ...release,
+        proofPolicy: { id: release.proofPolicy.id },
+      };
+      assert.deepEqual(
+        await inspectPrivateResult(
+          privateEvidence,
+          context,
+          missingKey,
+          published,
+        ),
+        { valid: false },
+      );
+    },
+  );
 
   await demo.close();
   const ledger = JSON.parse(await readFile(demo.ledgerPath, "utf8"));
