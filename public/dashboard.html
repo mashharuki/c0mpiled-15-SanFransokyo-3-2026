@@ -29,9 +29,9 @@
     <div id="app" class="app" hidden>
       <header class="site-header">
         <div class="site-header__inner">
-          <a class="brand" href="/dashboard" aria-label="Meridian dashboard">
+          <a id="home" class="brand" href="/dashboard" aria-label="All projects">
             <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span><strong>Meridian</strong><small>Battery Intelligence</small></span>
+            <span><strong>Meridian</strong><small id="brand-sub">Intelligence Exchange</small></span>
           </a>
           <ol class="stepper" aria-label="Progress">
             <li data-step="data"><button class="step" type="button"><span class="stepper__no">1</span>Data</button></li>
@@ -54,6 +54,25 @@
       </header>
 
       <main class="container dash-main">
+        <!-- 0 · Projects -->
+        <section class="view projects" data-view="projects" hidden>
+          <div class="projects__head">
+            <div>
+              <h1>AI projects</h1>
+              <p class="muted">Shared models you contribute to</p>
+            </div>
+            <button id="new-project" class="button button--primary" type="button">+ New project</button>
+          </div>
+          <div class="summary">
+            <div><span>Projects</span><strong id="sum-projects">—</strong></div>
+            <div><span>Live models</span><strong id="sum-live">—</strong></div>
+            <div><span>Licensing revenue / mo</span><strong id="sum-revenue">—</strong></div>
+            <div><span>Credits</span><strong id="sum-credits">—</strong></div>
+          </div>
+          <div id="project-list" class="project-list"></div>
+          <p id="project-note" class="muted small" role="status"></p>
+        </section>
+
         <section class="kpis" aria-label="Status">
           <div><span>Model status</span><strong id="kpi-status" class="muted">Not trained</strong></div>
           <div><span>Data sources</span><strong id="kpi-members">3 / 4</strong></div>

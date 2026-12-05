@@ -274,7 +274,7 @@ async function copy(text, button) {
 // ---------- demo state (resets on reload) ----------
 
 const initial = () => ({
-  step: "data",
+  step: "projects",
   reached: "data",
   uploaded: false,
   uploading: false,
@@ -289,6 +289,7 @@ const initial = () => ({
   tokens: tokenOptions[1].id,
   earnedCents: 0,
   invites: [],
+  drafts: 0,
 });
 let demo = initial();
 
@@ -296,6 +297,9 @@ const order = ["data", "train", "results", "use", "settle"];
 
 function go(view) {
   demo.step = view;
+  $("app").dataset.view = view;
+  $("brand-sub").textContent =
+    view === "projects" ? "Intelligence Exchange" : "Battery Intelligence";
   const step = view === "training" ? "train" : view;
   if (order.indexOf(step) > order.indexOf(demo.reached)) demo.reached = step;
   for (const section of document.querySelectorAll(".view")) {
@@ -312,6 +316,151 @@ function go(view) {
     item.querySelector("button").disabled =
       position > order.indexOf(demo.reached);
   }
+}
+
+// ---------- 0 · projects ----------
+
+// Only the battery project is interactive; the others are static examples
+// with fictional companies.
+const otherProjects = [
+  {
+    name: "Charging Demand Forecast",
+    about: "Predict charging-station load across city networks",
+    status: ["Live · v3", "live"],
+    members: [
+      ["G", "#8ad8f0"],
+      ["V", "#c58bf0"],
+      ["T", "#f08a8a"],
+    ],
+    stats: [
+      ["Accuracy", "91.2%"],
+      ["Members", "3"],
+      ["Revenue / mo", "$12,400"],
+    ],
+  },
+  {
+    name: "Semiconductor Yield Optimizer",
+    about: "Find process drift that lowers wafer yield",
+    status: ["Training · round 13 / 20", "training"],
+    progress: 0.64,
+    members: [
+      ["I", "#efbd82"],
+      ["F", "#a6e08a"],
+      ["L", "#83a9f3"],
+      ["S", "#f0d58a"],
+    ],
+    stats: [
+      ["Accuracy", "78.6%"],
+      ["Members", "4"],
+      ["Credits used", "$1,920"],
+    ],
+  },
+  {
+    name: "Supply Disruption Radar",
+    about: "Early warning for component shortages",
+    status: ["Draft · inviting 2 / 5", "draft"],
+    members: [
+      ["T", "#f08a8a"],
+      ["B", "#83a9f3"],
+    ],
+    stats: [
+      ["Accuracy", "—"],
+      ["Members", "2 of 5"],
+      ["Revenue / mo", "—"],
+    ],
+  },
+];
+
+function batteryProject() {
+  const status = demo.earnedCents
+    ? ["Live · licensed", "live"]
+    : demo.trained
+      ? ["Ready", "live"]
+      : demo.uploaded
+        ? ["Ready to train", "training"]
+        : ["Collecting data · 3 / 4", "draft"];
+  return {
+    id: "battery",
+    name: "EV Battery Degradation Intelligence",
+    about: "Predict accelerated battery degradation across the supply chain",
+    status,
+    members: members.map(({ name, color }) => [name[0], color]),
+    stats: [
+      ["Accuracy", demo.trained ? percent(sharedAccuracy) : "—"],
+      ["Members", String(members.length)],
+      ["Your revenue", money.format(demo.earnedCents / 100)],
+    ],
+  };
+}
+
+function projectCard(project, interactive) {
+  const card = node("button", undefined, "project");
+  card.type = "button";
+  if (interactive) card.classList.add("project--featured");
+  const head = node("div", undefined, "project__head");
+  head.append(
+    node("strong", project.name),
+    node("span", project.status[0], `status status--${project.status[1]}`),
+  );
+  const avatars = node("div", undefined, "avatars");
+  for (const [letter, color] of project.members) {
+    const mark = node("span", letter, "mark");
+    mark.style.setProperty("--tone", color);
+    avatars.append(mark);
+  }
+  const stats = node("dl", undefined, "project__stats");
+  for (const [term, value] of project.stats) {
+    const cell = node("div");
+    cell.append(node("dt", term), node("dd", value));
+    stats.append(cell);
+  }
+  card.append(head, node("p", project.about, "muted small"), avatars, stats);
+  if (project.progress !== undefined) {
+    const bar = node("div", undefined, "progress progress--thin");
+    const fill = node("div", undefined, "progress__bar");
+    fill.style.width = `${project.progress * 100}%`;
+    bar.append(fill);
+    card.append(bar);
+  }
+  card.append(
+    node("span", interactive ? "Open project →" : "View", "project__open"),
+  );
+  card.addEventListener("click", () => {
+    if (interactive) {
+      go(demo.reached);
+      render();
+    } else {
+      $("project-note").textContent =
+        `“${project.name}” is a static example. Open EV Battery Degradation Intelligence to run the full flow.`;
+    }
+  });
+  return card;
+}
+
+function renderProjects() {
+  const drafts = Array.from({ length: demo.drafts }, (_, i) => ({
+    name: `Untitled project ${i + 1}`,
+    about: "Invite members and add data to start",
+    status: ["Draft", "draft"],
+    members: [["T", "#f08a8a"]],
+    stats: [
+      ["Accuracy", "—"],
+      ["Members", "1"],
+      ["Revenue / mo", "—"],
+    ],
+  }));
+  const battery = batteryProject();
+  $("project-list").replaceChildren(
+    projectCard(battery, true),
+    ...[...otherProjects, ...drafts].map((project) => projectCard(project)),
+  );
+  const all = [battery, ...otherProjects, ...drafts];
+  $("sum-projects").textContent = String(all.length);
+  $("sum-live").textContent = String(
+    all.filter(({ status }) => status[1] === "live").length,
+  );
+  $("sum-revenue").textContent = money.format(12_400 + demo.earnedCents / 100);
+  $("sum-credits").textContent = whole.format(demo.credits);
 }
 
 // ---------- 1 · data ----------
@@ -1185,6 +1334,7 @@ function loadState() {
 
 function render() {
   $("credits").textContent = whole.format(demo.credits);
+  renderProjects();
   $("kpi-members").textContent = `${demo.uploaded ? 4 : 3} / 4`;
   const [status, tone] = demo.trained
     ? ["Ready", "good"]
@@ -1238,6 +1388,16 @@ function boot() {
     $("app").hidden = true;
   });
   $("reset").addEventListener("click", restart);
+  $("home").addEventListener("click", (event) => {
+    event.preventDefault();
+    $("project-note").textContent = "";
+    go("projects");
+    render();
+  });
+  $("new-project").addEventListener("click", () => {
+    demo.drafts += 1;
+    render();
+  });
   $("menu").addEventListener("click", () => {
     const open = $("menu-list").hidden;
     $("menu-list").hidden = !open;
