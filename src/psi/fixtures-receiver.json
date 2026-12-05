@@ -1,0 +1,38 @@
+[
+  {
+    "capabilityId": "equipment-failure",
+    "id": "batch-eq-781",
+    "scenarioId": "stable-line",
+    "signals": [0, 0]
+  },
+  {
+    "capabilityId": "equipment-failure",
+    "id": "batch-eq-629",
+    "scenarioId": "bearing-wear",
+    "signals": [1, 1]
+  },
+  {
+    "capabilityId": "equipment-failure",
+    "id": "batch-eq-410",
+    "scenarioId": "unmatched-record",
+    "signals": [0, 1]
+  },
+  {
+    "capabilityId": "delivery-risk",
+    "id": "manifest-del-589",
+    "scenarioId": "routine-shipment",
+    "signals": [1, 0]
+  },
+  {
+    "capabilityId": "delivery-risk",
+    "id": "manifest-del-504",
+    "scenarioId": "port-congestion",
+    "signals": [0, 1]
+  },
+  {
+    "capabilityId": "delivery-risk",
+    "id": "manifest-del-811",
+    "scenarioId": "unmatched-record",
+    "signals": [1, 1]
+  }
+]

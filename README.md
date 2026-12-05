@@ -21,6 +21,6 @@ pnpm exec playwright install chromium
 npm run test:e2e
 ```
 
-The workspace uses synthetic models, contribution identities, usage licences and payments. Audit records persist locally in `.factory-local/meridian-ledger.json`. To open a fresh workspace, set `DEMO_LEDGER_PATH` to a new filename.
+Meridian runs RFC 9497 VOPRF private set intersection and verifies an UltraHonk proof of the published model's inference before recording a simulated settlement. The demo uses synthetic party data and runs both parties as separate processes on one trusted host. Audit records persist in `.factory-local/meridian-private-ledger.json`. Set `DEMO_LEDGER_PATH` to a fresh filename for a new workspace. The first proof may fetch public Barretenberg parameters. The app does not upload party records or proof witnesses.
 
-[Software Factory evidence](docs/evidence/programmable-ip.md) · [c0mpiled-15 event](https://luma.com/tptokyo2026_c0mpiled15?tk=ZSvvSv)
+[Software Factory evidence](docs/evidence/private-inference.md) · [c0mpiled-15 event](https://luma.com/tptokyo2026_c0mpiled15?tk=ZSvvSv)

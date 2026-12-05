@@ -15,10 +15,12 @@ const test = base.extend({
   },
 });
 
-test("SC-001: evaluate a model, license usage, activate V2, and export audit evidence", async ({
+test("PRIV-001/005/006: privately match, prove and settle a licensed prediction", async ({
   demo,
   page,
 }) => {
+  test.setTimeout(150_000);
+  const cryptoTimeout = { timeout: 50_000 };
   const browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   await page.goto(demo.baseUrl);
@@ -39,28 +41,49 @@ test("SC-001: evaluate a model, license usage, activate V2, and export audit evi
   await page.locator("#capability").selectOption("equipment-failure");
   await expect(benchmark).toHaveText(initialBenchmark);
 
-  await page.locator("#customer").selectOption("demo-visitor");
-  const denied = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/api/usage") &&
-      response.request().method() === "POST",
-  );
-  await page
+  const runPrediction = page
     .locator("#usage-form")
-    .getByRole("button", { name: "Run prediction" })
-    .click();
+    .getByRole("button", { name: "Run prediction" });
+  const waitForUsage = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/usage") &&
+        response.request().method() === "POST",
+      cryptoTimeout,
+    );
+  await page.locator("#customer").selectOption("demo-visitor");
+  const denied = waitForUsage();
+  await runPrediction.click();
   expect((await denied).status()).toBe(403);
   await expect(page.locator("#usage-feedback")).not.toBeEmpty();
   await expect(page.locator("#snapshot-receipts")).toHaveText("0");
 
   await page.locator("#customer").selectOption("arc-motors");
+  await page.locator("#scenario").selectOption("unmatched-record");
+  const unmatched = waitForUsage();
+  await runPrediction.click();
+  const unmatchedResponse = await unmatched;
+  expect(unmatchedResponse.status()).toBe(422);
+  expect((await unmatchedResponse.json()).error.code).toBe("NO_PRIVATE_MATCH");
+  await expect(page.locator("#usage-feedback")).toContainText(
+    "No settlement was recorded.",
+  );
+  await expect(page.locator("#snapshot-receipts")).toHaveText("0");
+
   await page.locator("#scenario").selectOption("bearing-wear");
-  await page
-    .locator("#usage-form")
-    .getByRole("button", { name: "Run prediction" })
-    .click();
-  await expect(page.locator("#snapshot-receipts")).toHaveText("1");
-  await expect(page.locator("#receipt")).toContainText("$100.00");
+  const settled = waitForUsage();
+  await runPrediction.click();
+  expect((await settled).ok()).toBe(true);
+  await expect(page.locator("#snapshot-receipts")).toHaveText(
+    "1",
+    cryptoTimeout,
+  );
+  const receipt = page.locator("#receipt");
+  await expect(receipt).toContainText("$100.00");
+  await expect(receipt).toContainText("PSI match verified");
+  await expect(receipt).toContainText("ZK inference verified");
+  await receipt.getByText("View verification details").click();
+  await expect(receipt).toContainText("Input commitment");
 
   await page.locator("#replay-usage").click();
   await expect(page.locator("#usage-feedback")).toContainText(
@@ -72,11 +95,11 @@ test("SC-001: evaluate a model, license usage, activate V2, and export audit evi
   await expect(benchmark).toHaveText(initialBenchmark);
   await page.locator("#activate-version").click();
   await expect(page.locator("#snapshot-version")).toContainText(/v2/i);
-  await page
-    .locator("#usage-form")
-    .getByRole("button", { name: "Run prediction" })
-    .click();
-  await expect(page.locator("#snapshot-receipts")).toHaveText("2");
+  await runPrediction.click();
+  await expect(page.locator("#snapshot-receipts")).toHaveText(
+    "2",
+    cryptoTimeout,
+  );
   await expect(page.locator("#receipt")).toContainText(/v2/i);
 
   await expect(page.locator("#receipt-history li")).toHaveCount(2);
@@ -84,7 +107,8 @@ test("SC-001: evaluate a model, license usage, activate V2, and export audit evi
   await expect(page.locator("#receipt")).toContainText(/v1/i);
   await page.locator("#verify-audit").click();
   await expect(page.locator("#audit-feedback")).toContainText(
-    /valid|verified/i,
+    "Verified inference proofs: 2.",
+    cryptoTimeout,
   );
 
   const downloaded = page.waitForEvent("download");
@@ -94,9 +118,18 @@ test("SC-001: evaluate a model, license usage, activate V2, and export audit evi
   const auditExport = JSON.parse(
     await readFile(await exportFile.path(), "utf8"),
   );
-  expect(
-    auditExport.ledger.events.filter(({ type }) => type === "usage.settled"),
-  ).toHaveLength(2);
+  const settlements = auditExport.ledger.events.filter(
+    ({ type }) => type === "usage.settled",
+  );
+  expect(settlements).toHaveLength(2);
+  for (const { payload: usage } of settlements) {
+    const { matchReceipt, inferenceProof } = usage.privateEvidence;
+    expect(matchReceipt.matched).toBe(true);
+    expect(matchReceipt.inputCommitment).toMatch(/^[\da-f]{64}$/);
+    expect(inferenceProof.scheme).toMatch(/ultrahonk/i);
+    expect(inferenceProof.inputCommitment).toBe(matchReceipt.inputCommitment);
+    expect(inferenceProof.proof.length).toBeGreaterThan(100);
+  }
 
   const fitsViewport = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth + 1,

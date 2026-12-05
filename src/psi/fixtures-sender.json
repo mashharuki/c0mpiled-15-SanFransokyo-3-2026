@@ -1,0 +1,8 @@
+[
+  { "capabilityId": "equipment-failure", "id": "batch-eq-781", "signal": 0 },
+  { "capabilityId": "equipment-failure", "id": "batch-eq-629", "signal": 0 },
+  { "capabilityId": "equipment-failure", "id": "batch-eq-302", "signal": 1 },
+  { "capabilityId": "delivery-risk", "id": "manifest-del-589", "signal": 0 },
+  { "capabilityId": "delivery-risk", "id": "manifest-del-504", "signal": 1 },
+  { "capabilityId": "delivery-risk", "id": "manifest-del-714", "signal": 1 }
+]

@@ -9,12 +9,19 @@ import {
   contributionManifests,
   getEvaluation,
   getModelFingerprint,
+  getProofWeights,
   organizations,
-  predict,
   versions,
 } from "../model/demo-model.mjs";
 import { getPayouts, policy } from "./economics.mjs";
 import { createLedger } from "./ledger.mjs";
+import {
+  configurePrivateEvidence,
+  contextForUsage,
+  inspectPrivateResult,
+  runProofWorker,
+  verifyAuditProofs,
+} from "./private-evidence.mjs";
 
 const customers = [
   {
@@ -140,7 +147,7 @@ function previousReceipts(ledger) {
     .map(({ payload }) => payload);
 }
 
-function describeRelease(versionId) {
+function describeRelease(versionId, proofPolicy) {
   const assessments = capabilities.map(({ id, unitPriceCents }) => {
     const evaluation = getEvaluation(id, versionId);
     if (!evaluation?.allocations.some(({ shapleyUnits }) => shapleyUnits > 0)) {
@@ -150,6 +157,7 @@ function describeRelease(versionId) {
       capabilityId: id,
       evaluation,
       modelFingerprint: getModelFingerprint(id, versionId),
+      weights: getProofWeights(id, versionId),
       contributionIds: contributionManifests
         .filter(
           ({ versionIds, capabilityIds }) =>
@@ -159,7 +167,7 @@ function describeRelease(versionId) {
       unitPriceCents,
     };
   });
-  return { versionId, policy, assessments, licenses: customers };
+  return { versionId, policy, assessments, licenses: customers, proofPolicy };
 }
 
 function sameRequest(input, receipt) {
@@ -192,7 +200,7 @@ function ensureCurrentVersion(release, expected) {
   }
 }
 
-function activate(store, input) {
+function activate(store, input, proofPolicy) {
   if (!versions.some(({ id }) => id === input.versionId)) {
     fail(404, "VERSION_NOT_FOUND", "Unknown model version.");
   }
@@ -207,7 +215,8 @@ function activate(store, input) {
       ({ type, payload }) =>
         type === "version.activated" && payload.versionId === input.versionId,
     )?.payload;
-    const nextRelease = priorRelease ?? describeRelease(input.versionId);
+    const nextRelease =
+      priorRelease ?? describeRelease(input.versionId, proofPolicy);
     requirePublishedModel(nextRelease, ledger.contributions);
     return {
       activeVersionId: input.versionId,
@@ -228,6 +237,7 @@ function requirePublishedModel(release, registered, onlyCapability) {
     capabilityId,
     evaluation,
     modelFingerprint,
+    weights,
     contributionIds,
   } of release.assessments) {
     if (onlyCapability && capabilityId !== onlyCapability) continue;
@@ -250,6 +260,8 @@ function requirePublishedModel(release, registered, onlyCapability) {
       evaluation?.id !== getEvaluation(capabilityId, release.versionId)?.id ||
       modelFingerprint !==
         getModelFingerprint(capabilityId, release.versionId) ||
+      JSON.stringify(weights) !==
+        JSON.stringify(getProofWeights(capabilityId, release.versionId)) ||
       !contributionsMatch
     ) {
       fail(
@@ -261,7 +273,23 @@ function requirePublishedModel(release, registered, onlyCapability) {
   }
 }
 
-function resolveUsage(input, release, contributions) {
+function authorizeUsage({ ledger, audit }, input) {
+  ensureWritable(audit);
+  const previous = previousReceipts(ledger).find(
+    ({ requestId }) => requestId === input.requestId,
+  );
+  if (previous) {
+    if (!sameRequest(input, previous)) {
+      fail(
+        409,
+        "REQUEST_CONFLICT",
+        "This request ID already has different terms.",
+      );
+    }
+    return { receipt: previous, replayed: true };
+  }
+
+  const release = activeRelease(ledger);
   ensureCurrentVersion(release, input.expectedVersionId);
   const customer = release.licenses.find(({ id }) => id === input.customerId);
   const capability = capabilities.find(({ id }) => id === input.capabilityId);
@@ -275,44 +303,39 @@ function resolveUsage(input, release, contributions) {
       "This customer has no licence for the capability.",
     );
   }
-  requirePublishedModel(release, contributions, capability.id);
-  const prediction = predict(
-    capability.id,
-    release.versionId,
-    input.scenarioId,
-  );
-  if (!prediction) {
+  if (!capability.scenarios.some(({ id }) => id === input.scenarioId)) {
     fail(400, "INVALID_SCENARIO", "Select a scenario for this capability.");
   }
+  if (!release.proofPolicy) {
+    fail(
+      503,
+      "LEGACY_LEDGER",
+      "Start a private workspace to authorize new usage.",
+    );
+  }
+  requirePublishedModel(release, ledger.contributions, capability.id);
   const published = release.assessments.find(
     ({ capabilityId }) => capabilityId === capability.id,
   );
-  return { prediction, published };
+  return {
+    release,
+    published,
+    context: contextForUsage(input, release, published),
+  };
 }
 
-function settle(store, input) {
-  const result = store.transact(({ ledger, audit }) => {
-    ensureWritable(audit);
-    const previous = previousReceipts(ledger).find(
-      ({ requestId }) => requestId === input.requestId,
-    );
-    if (previous) {
-      if (!sameRequest(input, previous)) {
-        fail(
-          409,
-          "REQUEST_CONFLICT",
-          "This request ID already has different terms.",
-        );
-      }
-      return { receipt: previous, replayed: true };
+function persistVerifiedUsage(store, input, privateEvidence, risk) {
+  return store.transact((current) => {
+    const decision = authorizeUsage(current, input);
+    if (decision.replayed) return decision;
+    const { release, published, context } = decision;
+    if (context !== privateEvidence.context) {
+      fail(
+        409,
+        "STALE_RELEASE",
+        "Published inference terms changed. Refresh and try again.",
+      );
     }
-
-    const release = activeRelease(ledger);
-    const { prediction, published } = resolveUsage(
-      input,
-      release,
-      ledger.contributions,
-    );
     const { evaluation } = published;
     const grossCents = input.quantity * published.unitPriceCents;
     const receipt = {
@@ -330,7 +353,8 @@ function settle(store, input) {
       policyId: release.policy.id,
       evaluationId: evaluation.id,
       benchmarkId: evaluation.benchmarkId,
-      prediction,
+      prediction: { risk },
+      privateEvidence,
       payouts: getPayouts(
         grossCents,
         evaluation.allocations,
@@ -338,17 +362,121 @@ function settle(store, input) {
         release.policy,
       ),
     };
-
     return {
       receipt,
       replayed: false,
       event: { type: "usage.settled", payload: receipt },
     };
   });
+}
+
+function publicReceipt(receipt) {
+  if (!receipt.privateEvidence) return receipt;
+  const { privateEvidence, ...metadata } = receipt;
+  const { context, matchReceipt, inferenceProof } = privateEvidence;
   return {
-    receipt: result.receipt,
-    replayed: result.replayed,
-    audit: publicAudit(result.audit),
+    ...metadata,
+    privateEvidence: {
+      context,
+      matchReceipt,
+      inferenceProof: {
+        scheme: inferenceProof.scheme,
+        circuitId: inferenceProof.circuitId,
+        risk: inferenceProof.risk,
+        inputCommitment: inferenceProof.inputCommitment,
+      },
+    },
+  };
+}
+
+function usageResult(receipt, replayed, audit) {
+  return {
+    receipt: publicReceipt(receipt),
+    replayed,
+    audit: publicAudit(audit),
+  };
+}
+
+function createUsageHandler(store, receiverPrivateKeyPath) {
+  const inFlight = new Map();
+  return async (input) => {
+    const current = store.read();
+    const decision = authorizeUsage(current, input);
+    if (decision.replayed)
+      return usageResult(decision.receipt, true, current.audit);
+
+    const { context, release, published } = decision;
+    const pending = inFlight.get(input.requestId);
+    if (pending) {
+      if (pending.context !== context) {
+        fail(
+          409,
+          "REQUEST_CONFLICT",
+          "This request ID already has different terms.",
+        );
+      }
+      const result = await pending.completion;
+      return usageResult(result.receipt, true, result.audit);
+    }
+    if (inFlight.size >= 2) {
+      fail(503, "PROVER_BUSY", "Both proof workers are busy. Retry shortly.");
+    }
+
+    const completion = (async () => {
+      let privateResult;
+      let verification;
+      try {
+        privateResult = await runProofWorker({
+          capabilityId: input.capabilityId,
+          scenarioId: input.scenarioId,
+          context,
+          weights: published.weights,
+          receiverPrivateKeyPath,
+          expectedPublicKey: release.proofPolicy.receiverPublicKey,
+        });
+        verification = await inspectPrivateResult(
+          privateResult,
+          context,
+          release,
+          published,
+        );
+      } catch {
+        fail(
+          503,
+          "PROOF_UNAVAILABLE",
+          "Private matching or proof verification could not complete.",
+        );
+      }
+      if (!verification.valid) {
+        fail(
+          503,
+          "INVALID_PRIVATE_PROOF",
+          "The match or inference proof failed verification.",
+        );
+      }
+      if (!verification.matched) {
+        fail(
+          422,
+          "NO_PRIVATE_MATCH",
+          "The private datasets have no matching record for this scenario.",
+        );
+      }
+
+      const { matchReceipt, inferenceProof } = privateResult;
+      return persistVerifiedUsage(
+        store,
+        input,
+        { context, matchReceipt, inferenceProof },
+        verification.risk,
+      );
+    })();
+    inFlight.set(input.requestId, { context, completion });
+    try {
+      const result = await completion;
+      return usageResult(result.receipt, result.replayed, result.audit);
+    } finally {
+      inFlight.delete(input.requestId);
+    }
   };
 }
 
@@ -378,7 +506,9 @@ function getState(store) {
       ...record,
       verified: true,
     })),
-    receipts: trusted ? previousReceipts(trusted).reverse() : [],
+    receipts: trusted
+      ? previousReceipts(trusted).reverse().map(publicReceipt)
+      : [],
     audit: publicAudit(audit),
   };
 }
@@ -415,7 +545,7 @@ async function serveAsset(pathname, response) {
   }
 }
 
-async function route(request, response, store) {
+async function route(request, response, store, privateUsage, proofPolicy) {
   const url = new URL(request.url, "http://localhost");
   const key = `${request.method} ${url.pathname}`;
   switch (key) {
@@ -442,16 +572,16 @@ async function route(request, response, store) {
     case "POST /api/versions/activate": {
       checkOrigin(request);
       const input = await parseBody(request, activationSchema);
-      return json(response, 200, activate(store, input));
+      return json(response, 200, activate(store, input, proofPolicy));
     }
     case "POST /api/usage": {
       checkOrigin(request);
       const input = await parseBody(request, usageSchema);
-      const result = settle(store, input);
+      const result = await privateUsage(input);
       return json(response, result.replayed ? 200 : 201, result);
     }
     case "GET /api/audit":
-      return json(response, 200, store.read().audit);
+      return json(response, 200, await verifyAuditProofs(store.read().audit));
     case "GET /api/audit/export": {
       const { ledger, audit } = store.read();
       ensureWritable(audit);
@@ -470,11 +600,14 @@ async function route(request, response, store) {
 }
 
 export function createApp({ ledgerPath }) {
+  const { receiverPrivateKeyPath, proofPolicy } =
+    configurePrivateEvidence(ledgerPath);
   const store = createLedger(
     ledgerPath,
-    describeRelease("v1"),
+    describeRelease("v1", proofPolicy),
     contributionManifests,
   );
+  const privateUsage = createUsageHandler(store, receiverPrivateKeyPath);
   return createServer(
     { requestTimeout: 15_000, headersTimeout: 10_000 },
     async (request, response) => {
@@ -486,7 +619,7 @@ export function createApp({ ledgerPath }) {
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       );
       try {
-        await route(request, response, store);
+        await route(request, response, store, privateUsage, proofPolicy);
       } catch (error) {
         if (error instanceof RequestError) {
           json(response, error.status, {
