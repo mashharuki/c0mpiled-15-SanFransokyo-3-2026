@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1019">
+    <meta name="description" content="Evaluate collaborative AI, run licensed predictions, and verify contributor settlements.">
+    <title>Meridian · Intelligence Exchange</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="#main" aria-label="Meridian home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>Meridian</strong><small>Intelligence Exchange</small></span>
+        </a>
+        <nav class="primary-nav" aria-label="Workspace">
+          <a href="#evaluation">Evaluation</a>
+          <a href="#contributions">Contributions</a>
+          <a href="#usage">Usage</a>
+          <a href="#audit">Audit</a>
+        </nav>
+        <span class="workspace-badge"><span aria-hidden="true"></span> Demo workspace</span>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__content">
+          <div class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span id="consortium-name">Consortium workspace</span></div>
+          <h1 id="hero-title">Programmable IP for<br class="desktop-break"> <em>co-evolving AI</em></h1>
+          <p>Measure how each organization improves a shared model. Apply the resulting royalty schedule when a customer uses it.</p>
+          <div class="hero__actions">
+            <a class="button button--primary" href="#usage">Run a prediction <span aria-hidden="true">↗</span></a>
+            <a class="button button--quiet" href="#evaluation">Inspect evaluation <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="topology" aria-hidden="true">
+          <div class="topology__field">
+            <div class="topology__ring ring-one"></div>
+            <div class="topology__ring ring-two"></div>
+            <div class="topology__ring ring-three"></div>
+            <div class="topology__ring ring-four"></div>
+            <div class="topology__axis axis-x"></div>
+            <div class="topology__axis axis-y"></div>
+            <div class="topology__axis axis-diagonal"></div>
+            <div class="topology__point point-one"></div>
+            <div class="topology__point point-two"></div>
+            <div class="topology__point point-three"></div>
+            <div class="topology__point point-four"></div>
+            <div class="topology__core"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </section>
+
+      <div id="load-feedback" class="notice notice--neutral" role="status">Loading consortium workspace…</div>
+      <button id="reload-workspace" class="button button--secondary" type="button" hidden>Retry connection</button>
+
+      <div id="workspace" hidden>
+        <section class="snapshot" aria-label="Workspace snapshot">
+          <div><span>Active model</span><strong id="snapshot-version">—</strong></div>
+          <div><span>Contributor organizations</span><strong id="snapshot-organizations">—</strong></div>
+          <div><span>Metered transactions</span><strong id="snapshot-receipts">—</strong></div>
+          <div><span>Simulated volume</span><strong id="snapshot-volume">—</strong></div>
+        </section>
+
+        <section id="evaluation" class="section" aria-labelledby="evaluation-title">
+          <header class="section-heading">
+            <div><h2 id="evaluation-title">Model evaluation</h2><p>Compare a shared model with its baseline and see how the upside is attributed.</p></div>
+            <div class="evaluation-controls">
+              <label for="capability">Capability<select id="capability"></select></label>
+              <label for="version">Model version<select id="version"></select></label>
+            </div>
+          </header>
+          <div id="evaluation-feedback" class="section-feedback" role="status"></div>
+          <div id="evaluation-panels" class="evaluation-grid">
+            <div class="panel">
+              <div class="panel-heading"><div><h3>Held-out accuracy</h3><p id="benchmark"></p></div><span id="evaluation-version" class="status-chip"></span></div>
+              <div class="accuracy-summary"><strong id="full-accuracy">—</strong><span id="accuracy-gain" class="gain-chip"></span></div>
+              <div id="benchmark-bars" class="benchmark-bars"></div>
+              <details class="details-block">
+                <summary>All coalition scores <span>8 combinations</span></summary>
+                <div class="table-wrap"><table><thead><tr><th scope="col">Organizations included</th><th scope="col">Correct</th><th scope="col">Accuracy</th></tr></thead><tbody id="coalition-scores"></tbody></table></div>
+              </details>
+            </div>
+            <div class="panel allocation-panel">
+              <div class="panel-heading"><div><h3>Contributor allocation</h3><p>Share of the contributor pool</p></div><span class="pill">Exact Shapley</span></div>
+              <div id="allocation-bar" class="allocation-bar" aria-hidden="true"></div>
+              <ul id="allocation-list" class="allocation-list"></ul>
+              <p class="panel-note">Technical impact is the average marginal gain across all joining orders. Positive scores set economic shares.</p>
+            </div>
+          </div>
+          <div class="release-bar">
+            <div><strong>Version activation</strong><p id="version-caption"></p></div>
+            <button class="button button--secondary" id="activate-version" type="button">Activate selected version</button>
+          </div>
+          <div id="version-feedback" class="section-feedback" role="status"></div>
+        </section>
+
+        <section id="contributions" class="section" aria-labelledby="contributions-title">
+          <header class="section-heading"><div><h2 id="contributions-title">Contribution registry</h2><p>Signed metadata links each contribution to its capabilities and model versions.</p></div></header>
+          <div id="contribution-list" class="contribution-list"></div>
+        </section>
+
+        <section id="usage" class="section" aria-labelledby="usage-title">
+          <header class="section-heading"><div><h2 id="usage-title">Licensed usage</h2><p>Run a prediction with the active version and record its simulated payment split.</p></div></header>
+          <div class="usage-grid">
+            <form id="usage-form" class="panel">
+              <div class="panel-heading"><div><h3>Prediction request</h3><p id="usage-context"></p></div><span class="pill">Simulated</span></div>
+              <div class="form-grid">
+                <label for="customer">Demo customer<select id="customer" name="customer" required></select></label>
+                <label for="scenario">Synthetic scenario<select id="scenario" name="scenario" required aria-describedby="scenario-description"></select></label>
+                <label for="quantity">Units<input type="number" id="quantity" name="quantity" min="1" max="50" step="1" value="1" required></label>
+              </div>
+              <p id="scenario-description" class="panel-note"></p>
+              <p id="license-status" class="license-label" role="status"></p>
+              <div class="form-footer">
+                <div><span class="estimate-label">Estimated charge</span><strong id="usage-estimate">—</strong></div>
+                <button type="submit" class="button button--primary">Run prediction <span aria-hidden="true">↗</span></button>
+              </div>
+              <div id="usage-feedback" class="section-feedback" role="status"></div>
+              <button id="replay-usage" class="button button--quiet replay-button" type="button" hidden>Replay last request</button>
+            </form>
+            <article id="receipt" class="panel receipt-panel" aria-labelledby="receipt-title" tabindex="-1">
+              <div class="panel-heading"><div><h3 id="receipt-title">Settlement receipt</h3><p id="receipt-subtitle">Latest recorded transaction</p></div><span class="pill">Simulated USD</span></div>
+              <div id="receipt-content" class="empty-receipt"><span class="receipt-placeholder-mark" aria-hidden="true">≋</span><p>Run a licensed prediction to see how its payment is allocated.</p></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="audit" class="section" aria-labelledby="audit-title">
+          <header class="section-heading"><div><h2 id="audit-title">Audit trail</h2><p>Verify contribution signatures and the local chain of version and settlement records.</p></div><a class="button button--secondary" href="/api/audit/export">Export audit JSON <span aria-hidden="true">↓</span></a></header>
+          <div class="audit-grid">
+            <div class="panel">
+              <div class="panel-heading"><div><h3>Ledger integrity</h3><p id="ledger-summary"></p></div><span id="audit-chip" class="status-chip"></span></div>
+              <div class="audit-head"><span>Current checkpoint</span><code id="audit-head"></code></div>
+              <div class="audit-actions"><button type="button" class="button button--primary" id="verify-audit">Verify integrity <span aria-hidden="true">↗</span></button><div id="audit-feedback" class="section-feedback" role="status"></div></div>
+              <div id="audit-proof"></div>
+            </div>
+            <div class="panel"><div class="panel-heading"><div><h3>Settlement history</h3><p>Receipts keep their original model version and allocation.</p></div></div><ul id="receipt-history" class="history-list"></ul><p id="history-empty" class="panel-note">No settlements recorded.</p></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container"><span>Meridian · Intelligence Exchange</span><span>Synthetic data, demo identities, and simulated payments.</span></div>
+    </footer>
+  </body>
+</html>

@@ -4,7 +4,7 @@
 
 ## 自動チェック
 
-`npm run verify` で静的チェックと工程サイトのビルドを実行する。GitHub Actions は push と pull request で同じチェックを実行し、成功時に工程サイトのビルド成果物を保存する。[セットアップ](setup.md)で Git フックを有効にすると、push 前にも `npm run verify` が実行される。
+`npm run verify` で静的チェック、製品テスト、工程サイトのビルドを実行する。GitHub Actions は push と pull request で同じチェックに加えて Chromium のデスクトップとモバイルの E2E を実行し、成功時に工程サイトのビルド成果物を保存する。[セットアップ](setup.md)で Git フックを有効にすると、push 前にも `npm run verify` が実行される。
 
 | コマンド                   | 検証内容                                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -13,6 +13,8 @@
 | `npm run check:knip`       | 未使用のファイル、エクスポート、依存関係。設定の警告でも失敗                                           |
 | `npm run check:duplicates` | JavaScript、TypeScript、JSX、TSX、Vue、Bash の重複。5 行かつ 50 トークン以上を検出し、重複率 0% を要求 |
 | `npm run docs:build`       | 工程サイトのビルドとドキュメント内リンク                                                               |
+| `npm test`                 | モデル評価、利用許諾、精算、版の切替、監査の自動テスト                                                 |
+| `npm run test:e2e`         | Chromium のデスクトップとモバイルで評価から監査 JSON のダウンロードまで                                |
 
 `npm run check` は `check:*` の 4 項目をまとめて実行する。整形は `npm run format` で適用できる。製品コードを追加するときは、フレームワークの入口が Knip に認識されているか確認し、追加した言語を必要に応じて jscpd の設定に反映する。
 
