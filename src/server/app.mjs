@@ -525,7 +525,8 @@ const staticTypes = new Map([
 ]);
 
 async function serveAsset(pathname, response) {
-  const name = pathname === "/" ? "index.html" : pathname.slice(1);
+  const aliases = { "/": "index.html", "/dashboard": "dashboard.html" };
+  const name = aliases[pathname] ?? pathname.slice(1);
   const type = staticTypes.get(extname(name));
   if (!type || !/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name)) {
     fail(404, "NOT_FOUND", "File not found.");

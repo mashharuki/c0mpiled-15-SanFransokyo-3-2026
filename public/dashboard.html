@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1019">
+    <title>Meridian · Battery Intelligence</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/dashboard.css">
+    <script type="module" src="/dashboard.js"></script>
+  </head>
+  <body class="dash">
+    <!-- Login (mocked demo account) -->
+    <main id="login" class="login" hidden>
+      <form id="login-form" class="login__card">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>Meridian</strong><small>Intelligence Exchange</small></span>
+        </div>
+        <h1>Log in</h1>
+        <label class="field">Username<input class="input" id="username" autocomplete="off" value="ev-quality@toyota.demo" required></label>
+        <label class="field">Password<input class="input" id="password" type="password" autocomplete="off" value="demo-password" required></label>
+        <button class="button button--primary" type="submit">Log in</button>
+        <span class="pill">Demo account</span>
+      </form>
+    </main>
+
+    <!-- App -->
+    <div id="app" class="app" hidden>
+      <header class="site-header">
+        <div class="site-header__inner">
+          <a class="brand" href="/dashboard" aria-label="Meridian dashboard">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span><strong>Meridian</strong><small>Battery Intelligence</small></span>
+          </a>
+          <ol class="stepper" aria-label="Progress">
+            <li data-step="data"><button class="step" type="button"><span class="stepper__no">1</span>Data</button></li>
+            <li data-step="train"><button class="step" type="button"><span class="stepper__no">2</span>Training</button></li>
+            <li data-step="results"><button class="step" type="button"><span class="stepper__no">3</span>Results</button></li>
+            <li data-step="use"><button class="step" type="button"><span class="stepper__no">4</span>Use AI</button></li>
+            <li data-step="settle"><button class="step" type="button"><span class="stepper__no">5</span>Licensing</button></li>
+          </ol>
+          <div class="user">
+            <span class="credits"><small>Credits</small><strong id="credits">$0</strong></span>
+            <span class="mark" style="--tone: #f08a8a">T</span>
+            <span class="user__name"><strong>Toyota</strong><small>EV Quality</small></span>
+            <button id="menu" class="button button--quiet icon-button" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">⋯</button>
+            <div id="menu-list" class="menu" hidden>
+              <button id="reset" class="menu__item" type="button">Restart demo</button>
+              <button id="logout" class="menu__item" type="button">Log out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="container dash-main">
+        <section class="kpis" aria-label="Status">
+          <div><span>Model status</span><strong id="kpi-status" class="muted">Not trained</strong></div>
+          <div><span>Data sources</span><strong id="kpi-members">3 / 4</strong></div>
+          <div><span>Prediction accuracy</span><strong id="kpi-accuracy">—</strong></div>
+          <div><span>Your licensing revenue</span><strong id="kpi-earned">$0.00</strong></div>
+        </section>
+
+        <!-- 1 · Data -->
+        <section class="panel view" data-view="data">
+          <div class="card__head">
+            <h2>Members <span id="member-count" class="count"></span></h2>
+            <button id="invite-toggle" class="button button--secondary" type="button">+ Invite member</button>
+          </div>
+          <form id="invite-form" class="invite" hidden>
+            <label class="field">Company<input class="input" id="invite-company" required maxlength="60" placeholder="e.g. Volta Cells"></label>
+            <label class="field">Role<select class="input" id="invite-role">
+              <option>Battery supplier</option><option>Component supplier</option><option>Vehicle manufacturer</option><option>Charging network</option><option>Research lab</option><option>Other</option>
+            </select></label>
+            <label class="field">Contact email<input class="input" id="invite-email" type="email" required maxlength="80" placeholder="name@company.com"></label>
+            <label class="field">Data they bring<input class="input" id="invite-data" maxlength="80" placeholder="e.g. charging-station telemetry"></label>
+            <div class="invite__actions">
+              <span class="muted small">Invites are simulated. No email is sent.</span>
+              <button id="invite-cancel" class="button button--quiet" type="button">Cancel</button>
+              <button class="button button--primary" type="submit">Send invite</button>
+            </div>
+          </form>
+          <ul id="members" class="rows"></ul>
+          <ul id="invites" class="rows"></ul>
+        </section>
+
+        <!-- 2 · Training setup -->
+        <section class="panel view" data-view="train" hidden>
+          <div class="train-grid">
+            <div class="config">
+              <h2>Training setup</h2>
+              <fieldset>
+                <legend>Base model</legend>
+                <div id="models" class="choices"></div>
+                <button id="byo-toggle" class="byo-toggle" type="button">+ Bring your own model</button>
+                <div id="byo" class="byo" hidden>
+                  <label class="field">Name<input class="input" id="byo-name" value="Toyota Fleet Thermal Net v2" maxlength="60"></label>
+                  <label class="field">Framework<select class="input" id="byo-framework">
+                    <option>PyTorch</option><option>ONNX</option><option>scikit-learn</option><option>Hugging Face</option>
+                  </select></label>
+                  <div class="byo__actions">
+                    <label class="button button--quiet">Select weights<input id="byo-file" type="file" accept=".onnx,.safetensors,.pt,.pth,.bin,.gguf,.pkl,.joblib" hidden></label>
+                    <button id="byo-mock" class="button button--secondary" type="button">Add mocked model</button>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Method</legend>
+                <div id="methods" class="choices choices--row"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Training rounds</legend>
+                <div id="rounds" class="choices choices--row"></div>
+              </fieldset>
+            </div>
+
+            <aside class="cost">
+              <h2>Cost</h2>
+              <dl class="cost__rows">
+                <dt>Training data</dt><dd id="cost-records">—</dd>
+                <dt>Est. tokens</dt><dd id="cost-tokens">—</dd>
+                <dt>Training cost</dt><dd id="cost-total" class="cost__total">—</dd>
+                <dt>Your credits</dt><dd id="cost-balance">—</dd>
+              </dl>
+              <div class="topup">
+                <span>Add credits</span>
+                <div id="packs" class="packs"></div>
+              </div>
+              <button id="start" class="button button--primary" type="button" disabled>Start training</button>
+              <p id="cost-hint" class="hint"></p>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 2b · Training run -->
+        <section class="panel view run" data-view="training" hidden>
+          <header class="run__head">
+            <div>
+              <span id="run-status" class="run__status"><i></i>Training</span>
+              <h2 id="run-model">—</h2>
+              <p id="run-config" class="muted"></p>
+            </div>
+            <div class="run__round"><small>Round</small><strong id="run-round">0 / 0</strong></div>
+          </header>
+          <div class="progress progress--run"><div id="run-bar" class="progress__bar"></div></div>
+          <div class="run__grid">
+            <figure class="run__graph">
+              <svg id="graph" viewBox="0 0 480 340" role="img" aria-label="Members sending encrypted model updates to the shared model"></svg>
+              <figcaption><span class="lock">●</span> Raw data stays with each company. Only encrypted model updates move.</figcaption>
+            </figure>
+            <div class="run__side">
+              <div class="chart">
+                <div class="chart__head"><span>Degradation prediction accuracy</span><strong id="run-acc">—</strong></div>
+                <svg id="chart" viewBox="0 0 400 170" aria-hidden="true"></svg>
+                <div class="chart__legend"><span><i class="swatch swatch--shared"></i>Shared model</span><span><i class="swatch swatch--best"></i>Best single company</span></div>
+              </div>
+              <dl class="stats">
+                <div class="stat"><dt>Tokens</dt><dd id="run-tokens">0</dd></div>
+                <div class="stat"><dt>Credits used</dt><dd id="run-credits">$0</dd></div>
+                <div class="stat"><dt>Elapsed</dt><dd id="run-elapsed">0m</dd></div>
+                <div class="stat"><dt>Remaining</dt><dd id="run-eta">—</dd></div>
+              </dl>
+            </div>
+          </div>
+          <ol id="run-log" class="run__log" aria-live="polite"></ol>
+          <div class="run__done" id="run-done" hidden>
+            <button id="to-results" class="button button--primary" type="button">View results →</button>
+          </div>
+        </section>
+
+        <!-- 3 · Results -->
+        <section class="panel view" data-view="results" hidden>
+          <div class="finding">
+            <span class="tag">Cross-component pattern found</span>
+            <div id="factors" class="factors"></div>
+            <p class="muted small">Together these predict degradation better than any single factor.</p>
+          </div>
+          <div class="results-grid">
+            <div class="card">
+              <h2>Prediction accuracy</h2>
+              <div id="result-bars" class="acc-bars"></div>
+            </div>
+            <div class="card">
+              <h2>Contribution attribution</h2>
+              <div id="share-bar" class="split-bar split-bar--tall" aria-hidden="true"></div>
+              <ul id="share-list" class="legend"></ul>
+            </div>
+          </div>
+          <div class="view__foot"><button id="to-use" class="button button--primary" type="button">Use the AI →</button></div>
+        </section>
+
+        <!-- 4 · Use AI -->
+        <section class="panel view" data-view="use" hidden>
+          <div class="use-grid">
+            <div class="playground">
+              <div id="personas" class="personas" role="tablist" aria-label="Ask as"></div>
+              <div id="chat" class="chat" aria-live="polite"></div>
+              <div id="suggestion" class="suggestions"></div>
+              <form id="ask-form" class="ask">
+                <input class="input" id="ask" placeholder="Ask the shared battery intelligence…" autocomplete="off">
+                <button class="button button--primary" type="submit">Ask</button>
+              </form>
+            </div>
+
+            <aside class="access">
+              <div class="card__head"><h2>API &amp; MCP</h2><span class="pill">Demo · not live</span></div>
+              <div class="key">
+                <span class="key__label">API key</span>
+                <div class="key__row">
+                  <code id="api-key">No key yet</code>
+                  <button id="key-copy" class="button button--quiet button--sm" type="button" hidden>Copy</button>
+                </div>
+                <button id="key-new" class="button button--secondary" type="button">Generate key</button>
+              </div>
+              <ul id="endpoints" class="endpoints"></ul>
+              <div class="snippet">
+                <div class="snippet__head"><span>MCP config</span><button id="mcp-copy" class="button button--quiet button--sm" type="button">Copy</button></div>
+                <pre><code id="mcp-config"></code></pre>
+              </div>
+            </aside>
+          </div>
+          <div class="view__foot"><button id="to-settle" class="button button--primary" type="button">Licensing →</button></div>
+        </section>
+
+        <!-- 5 · Licensing -->
+        <section class="panel view" data-view="settle" hidden>
+          <div class="settle-grid">
+            <form id="pay-form" class="card">
+              <h2>External licensee</h2>
+              <div class="licensee"><span class="mark" style="--tone: #c58bf0">N</span><span><strong>Northwind EV</strong><small>Battery degradation API · $20 / 1M tokens</small></span></div>
+              <fieldset>
+                <legend>Tokens consumed this month</legend>
+                <div id="token-options" class="choices choices--row"></div>
+              </fieldset>
+              <div class="pay__total"><span>Licence fee</span><strong id="estimate">—</strong></div>
+              <button id="pay" class="button button--primary" type="submit">Settle usage</button>
+            </form>
+            <article id="receipt" class="receipt" aria-live="polite">
+              <p class="muted">No usage settled yet</p>
+            </article>
+          </div>
+        </section>
+
+        <p class="disclaimer">Illustrative participants and fictional data. No actual arrangement between these companies is implied.</p>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,1312 @@
+// Meridian dashboard: EV battery-degradation storyline.
+// Everything here is a self-contained, client-side simulation with fictional
+// data. Participants are illustrative; no real arrangement is implied.
+
+const $ = (id) => document.getElementById(id);
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const whole = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
+const percent = (value) => `${(value * 100).toFixed(1)}%`;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const me = "toyota"; // Logged-in demo account.
+const trainingMs = 16_000; // Demo length; the simulated clock runs faster.
+const minutesPerRound = 14;
+const usdPerMillionTokens = 20;
+const packs = [250, 500, 1_000];
+const computeShare = 0.2;
+const platformShare = 0.15;
+
+// ---------- participants (fictional data) ----------
+
+const members = [
+  {
+    id: "toyota",
+    name: "Toyota",
+    role: "Vehicle manufacturer",
+    color: "#f08a8a",
+    file: "fleet_operating_data.parquet",
+    records: 4_800_000,
+    bytes: 1_200_000_000,
+    signals: [
+      "Driving & charging patterns",
+      "Vehicle battery performance",
+      "Warranty claims",
+    ],
+    question:
+      "Which vehicles in our fleet are most at risk of accelerated battery degradation, and what should we change?",
+    answer:
+      "Vehicles combining sustained high-load driving with repeated DC fast charging above 35 °C ambient show elevated degradation risk (est. 2.8× fleet average). Review charging-management parameters for that profile and prioritise monitoring of the 1,240 matching vehicles.",
+    actions: [
+      "Flag at-risk vehicles",
+      "Update charging software",
+      "Prioritise inspections",
+    ],
+  },
+  {
+    id: "bosch",
+    name: "Bosch",
+    role: "Electronics supplier",
+    color: "#83a9f3",
+    file: "bms_sensor_diagnostics.parquet",
+    records: 12_400_000,
+    bytes: 2_100_000_000,
+    uploaded: "2 days ago",
+    signals: ["Sensor calibration", "BMS diagnostics", "Sensor fault patterns"],
+    question:
+      "Could sensor inaccuracies be contributing to the degradation? Which sensor behaviours should we investigate?",
+    answer:
+      "Temperature-sensor drift above 1.5 °C under high load correlates with elevated degradation risk: the BMS under-reports cell temperature and delays thermal derating. Investigate calibration stability under that operating profile.",
+    actions: [
+      "Re-check calibration",
+      "Update diagnostic firmware",
+      "Improve sensor design",
+    ],
+  },
+  {
+    id: "catl",
+    name: "CATL",
+    role: "Battery manufacturer",
+    color: "#68e4c2",
+    file: "cell_degradation_curves.parquet",
+    records: 860_000,
+    bytes: 640_000_000,
+    uploaded: "yesterday",
+    signals: [
+      "Degradation curves",
+      "Charge/discharge profiles",
+      "Thermal sensitivity",
+    ],
+    question:
+      "Which operating conditions are associated with accelerated degradation, and how can we improve our cells?",
+    answer:
+      "Capacity fade accelerates when cells cycle above 45 °C during fast charging, a condition made more frequent by delayed derating. Review cell thermal tolerance and charging-cycle limits for this profile.",
+    actions: [
+      "Revise thermal tolerance",
+      "Optimise charge curves",
+      "Update lifetime models",
+    ],
+  },
+  {
+    id: "infineon",
+    name: "Infineon",
+    role: "Semiconductor supplier",
+    color: "#efbd82",
+    file: "power_semis_thermal.parquet",
+    records: 2_300_000,
+    bytes: 410_000_000,
+    uploaded: "3 hours ago",
+    signals: [
+      "Semiconductor thermals",
+      "Conversion efficiency",
+      "Electrical stress",
+    ],
+    question:
+      "Could power-electronics behaviour contribute to the thermal and degradation patterns? How should we improve?",
+    answer:
+      "Inverter conversion losses rise under peak load near the battery pack, adding measurable thermal stress during the same high-risk profile. Investigate conversion efficiency and semiconductor thermal performance at peak load.",
+    actions: [
+      "Analyse peak-load losses",
+      "Improve thermal design",
+      "Optimise switching efficiency",
+    ],
+  },
+];
+const memberById = Object.fromEntries(members.map((m) => [m.id, m]));
+
+const factors = [
+  ["High cell temperature", "catl"],
+  ["Fast charging under high load", "toyota"],
+  ["Temperature-sensor drift", "bosch"],
+  ["Peak-load conversion losses", "infineon"],
+];
+
+// ---------- synthetic evaluation + exact Shapley attribution ----------
+
+// Each company's own signal, plus extra value when signals are combined.
+const ownSignal = [0.17, 0.12, 0.19, 0.1];
+const interactions = [
+  [0, 2, 0.06], // vehicle usage × cell behaviour
+  [1, 2, 0.05], // sensor drift × cell temperature
+  [2, 3, 0.04], // cells × power electronics
+  [0, 3, 0.03], // vehicle load × power electronics
+  [0, 1, 0.02],
+  [1, 3, 0.01],
+];
+
+function accuracy(mask) {
+  if (!mask) return 0.5;
+  let signal = 0;
+  ownSignal.forEach((value, i) => {
+    if (mask & (1 << i)) signal += value;
+  });
+  for (const [a, b, value] of interactions) {
+    if (mask & (1 << a) && mask & (1 << b)) signal += value;
+  }
+  return 0.5 + 0.43 * (1 - Math.exp(-2.2 * signal));
+}
+
+function permutations(items) {
+  if (items.length <= 1) return [items];
+  return items.flatMap((item) =>
+    permutations(items.filter((other) => other !== item)).map((rest) => [
+      item,
+      ...rest,
+    ]),
+  );
+}
+
+const full = (1 << members.length) - 1;
+const shapley = (() => {
+  const orders = permutations(members.map((_, i) => i));
+  const totals = members.map(() => 0);
+  for (const order of orders) {
+    let mask = 0;
+    for (const i of order) {
+      totals[i] += accuracy(mask | (1 << i)) - accuracy(mask);
+      mask |= 1 << i;
+    }
+  }
+  const sum = totals.reduce((a, b) => a + b, 0);
+  return totals.map((value) => value / sum);
+})();
+const sharedAccuracy = accuracy(full);
+const aloneAccuracy = members.map((_, i) => accuracy(1 << i));
+const bestAlone = Math.max(...aloneAccuracy);
+
+// Split integer cents by weight; remainders go to the largest fractions.
+function splitCents(cents, weights) {
+  const raw = weights.map((weight) => cents * weight);
+  const parts = raw.map(Math.floor);
+  let left = cents - parts.reduce((a, b) => a + b, 0);
+  for (const i of raw
+    .map((value, i) => [value - Math.floor(value), i])
+    .sort((a, b) => b[0] - a[0])
+    .map(([, i]) => i)) {
+    if (left-- <= 0) break;
+    parts[i] += 1;
+  }
+  return parts;
+}
+
+// ---------- training options (mocked) ----------
+
+const models = [
+  {
+    id: "gbm",
+    name: "Gradient-boosted trees",
+    note: "Fast",
+    tokensPerRound: 0.8e6,
+  },
+  {
+    id: "transformer",
+    name: "Temporal Transformer",
+    note: "Recommended",
+    tokensPerRound: 2.4e6,
+  },
+  {
+    id: "foundation",
+    name: "Foundation model fine-tune",
+    note: "Most capable",
+    tokensPerRound: 6e6,
+  },
+];
+const builtInModels = models.length;
+const methods = [
+  { id: "federated", name: "Federated", multiplier: 1 },
+  { id: "federated-dp", name: "Federated + privacy", multiplier: 1.2 },
+];
+const roundOptions = [5, 10, 20].map((value) => ({
+  id: String(value),
+  name: `${value} rounds`,
+  value,
+}));
+const tokenOptions = [10e6, 50e6, 200e6].map((value) => ({
+  id: String(value),
+  name: `${compact.format(value)} tokens`,
+  value,
+}));
+
+// ---------- utilities ----------
+
+function node(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+
+function randomHex(bytes) {
+  return [...crypto.getRandomValues(new Uint8Array(bytes))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+const size = (bytes) =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toFixed(1)} GB`
+    : bytes >= 1e6
+      ? `${(bytes / 1e6).toFixed(0)} MB`
+      : `${Math.ceil(bytes / 1e3)} KB`;
+
+const pick = (list, id) => list.find((item) => item.id === id);
+
+async function copy(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const label = button.textContent;
+    button.textContent = "Copied";
+    setTimeout(() => {
+      button.textContent = label;
+    }, 1200);
+  } catch {
+    button.textContent = "Copy failed";
+  }
+}
+
+// ---------- demo state (resets on reload) ----------
+
+const initial = () => ({
+  step: "data",
+  reached: "data",
+  uploaded: false,
+  uploading: false,
+  credits: 0,
+  model: "transformer",
+  method: "federated",
+  rounds: "10",
+  training: false,
+  trained: false,
+  persona: me,
+  apiKey: null,
+  tokens: tokenOptions[1].id,
+  earnedCents: 0,
+  invites: [],
+});
+let demo = initial();
+
+const order = ["data", "train", "results", "use", "settle"];
+
+function go(view) {
+  demo.step = view;
+  const step = view === "training" ? "train" : view;
+  if (order.indexOf(step) > order.indexOf(demo.reached)) demo.reached = step;
+  for (const section of document.querySelectorAll(".view")) {
+    section.hidden = section.dataset.view !== view;
+  }
+  for (const item of document.querySelectorAll(".stepper li")) {
+    const position = order.indexOf(item.dataset.step);
+    item.dataset.state =
+      item.dataset.step === step
+        ? "current"
+        : position <= order.indexOf(demo.reached)
+          ? "done"
+          : "";
+    item.querySelector("button").disabled =
+      position > order.indexOf(demo.reached);
+  }
+}
+
+// ---------- 1 · data ----------
+
+function renderMembers() {
+  $("members").replaceChildren(
+    ...members.map((member) => {
+      const mine = member.id === me;
+      const done = mine ? demo.uploaded : true;
+      const row = node("li", undefined, mine ? "row row--me" : "row");
+      row.id = `row-${member.id}`;
+      row.style.setProperty("--tone", member.color);
+      row.dataset.state = done ? "done" : demo.uploading && mine ? "busy" : "";
+
+      const who = node("span", undefined, "row__who");
+      who.append(
+        node("strong", mine ? `${member.name} · you` : member.name),
+        node("small", member.role),
+      );
+      const signals = node("span", undefined, "row__signals");
+      signals.append(...member.signals.map((signal) => node("span", signal)));
+
+      const status = node("span", undefined, "row__status");
+      if (done) {
+        status.append(
+          node("code", member.file),
+          node(
+            "small",
+            `${compact.format(member.records)} rows · ${size(member.bytes)} · ${mine ? "just now" : member.uploaded} ✓`,
+            "row__meta",
+          ),
+        );
+      } else if (demo.uploading) {
+        status.append(node("small", "Encrypting & uploading…", "row__meta"));
+      } else {
+        const picker = node("label", "Select file", "button button--quiet");
+        const input = node("input");
+        input.type = "file";
+        input.hidden = true;
+        input.addEventListener("change", () => {
+          if (input.files[0]) upload(input.files[0]);
+        });
+        picker.append(input);
+        const mocked = node(
+          "button",
+          "Upload mocked data",
+          "button button--primary",
+        );
+        mocked.type = "button";
+        mocked.addEventListener("click", () => upload());
+        status.append(picker, mocked);
+      }
+
+      row.append(node("span", member.name[0], "mark"), who, signals, status);
+      return row;
+    }),
+  );
+}
+
+async function upload(file) {
+  if (demo.uploading || demo.uploaded) return;
+  if (file) {
+    memberById[me].file = file.name;
+    memberById[me].bytes = file.size;
+  }
+  demo.uploading = true;
+  renderMembers();
+  for (const value of [20, 45, 70, 90, 100]) {
+    $(`row-${me}`).style.setProperty("--progress", `${value}%`);
+    await wait(300);
+  }
+  demo.uploading = false;
+  demo.uploaded = true;
+  render();
+  await wait(700);
+  go("train");
+}
+
+// Invitations are simulated: nothing is sent. Accepted members queue for the
+// next training round, so this round's attribution stays over 4 members.
+const inviteColors = ["#c58bf0", "#f0d58a", "#8ad8f0", "#a6e08a"];
+
+function renderInvites() {
+  const active =
+    members.length + demo.invites.filter((i) => i.status === "joined").length;
+  $("member-count").textContent =
+    `${active} active${demo.invites.some((i) => i.status === "invited") ? ` · ${demo.invites.filter((i) => i.status === "invited").length} invited` : ""}`;
+  $("invites").replaceChildren(
+    ...demo.invites.map((invite, index) => {
+      const row = node("li", undefined, "row row--invite");
+      row.style.setProperty(
+        "--tone",
+        inviteColors[index % inviteColors.length],
+      );
+      row.dataset.state = invite.status;
+      const who = node("span", undefined, "row__who");
+      who.append(node("strong", invite.company), node("small", invite.role));
+      const signals = node("span", undefined, "row__signals");
+      if (invite.data) signals.append(node("span", invite.data));
+      const status = node("span", undefined, "row__status");
+      const joined = invite.status === "joined";
+      status.append(
+        node(
+          "small",
+          joined
+            ? "Joined · data in next training round"
+            : `Invitation sent to ${invite.email}`,
+          "row__meta",
+        ),
+      );
+      const actions = joined
+        ? []
+        : [
+            [
+              "Simulate accept",
+              () => {
+                invite.status = "joined";
+                render();
+              },
+            ],
+            [
+              "Resend",
+              (button) => {
+                button.textContent = "Sent ✓";
+              },
+            ],
+            [
+              "Revoke",
+              () => {
+                demo.invites.splice(index, 1);
+                render();
+              },
+            ],
+          ];
+      for (const [label, action] of actions) {
+        const button = node("button", label, "button button--quiet button--sm");
+        button.type = "button";
+        button.addEventListener("click", () => action(button));
+        status.append(button);
+      }
+      row.append(
+        node("span", invite.company[0].toUpperCase(), "mark"),
+        who,
+        signals,
+        status,
+      );
+      return row;
+    }),
+  );
+}
+
+function sendInvite(event) {
+  event.preventDefault();
+  demo.invites.push({
+    company: $("invite-company").value.trim(),
+    role: $("invite-role").value,
+    email: $("invite-email").value.trim(),
+    data: $("invite-data").value.trim(),
+    status: "invited",
+  });
+  $("invite-form").reset();
+  $("invite-form").hidden = true;
+  render();
+}
+
+// ---------- 2 · training setup ----------
+
+// Bring-your-own model: the weights file is never read or sent; only its name
+// and size feed the (mocked) cost estimate.
+function addCustomModel(name, framework, bytes) {
+  const id = `custom-${models.length}`;
+  models.push({
+    id,
+    name: name.trim() || "Custom model",
+    note: `Yours · ${framework} · ${size(bytes)}`,
+    tokensPerRound: Math.min(8e6, Math.max(0.5e6, bytes / 50)),
+  });
+  demo.model = id;
+  $("byo").hidden = true;
+  render();
+}
+
+function estimate() {
+  const model = pick(models, demo.model);
+  const method = pick(methods, demo.method);
+  const rounds = pick(roundOptions, demo.rounds).value;
+  const tokens = model.tokensPerRound * method.multiplier * rounds;
+  return { tokens, cost: Math.ceil((tokens / 1e6) * usdPerMillionTokens) };
+}
+
+function choices(target, list, key, detail, locked) {
+  target.replaceChildren(
+    ...list.map((item) => {
+      const label = node("label", undefined, "choice");
+      const input = node("input");
+      input.type = "radio";
+      input.name = key;
+      input.value = item.id;
+      input.checked = demo[key] === item.id;
+      input.disabled = Boolean(locked);
+      input.addEventListener("change", () => {
+        demo[key] = item.id;
+        render();
+      });
+      const text = node("span");
+      text.append(node("strong", item.name));
+      const extra = detail?.(item);
+      if (extra) text.append(node("small", extra));
+      label.append(input, text);
+      return label;
+    }),
+  );
+}
+
+function renderSetup() {
+  const locked = demo.training || demo.trained;
+  const records = members.reduce((sum, { records }) => sum + records, 0);
+  choices(
+    $("models"),
+    models,
+    "model",
+    (model) =>
+      `${model.note} · ${compact.format(model.tokensPerRound)} tokens/round`,
+    locked,
+  );
+  choices($("methods"), methods, "method", undefined, locked);
+  choices($("rounds"), roundOptions, "rounds", undefined, locked);
+  $("byo-toggle").hidden = locked;
+  if (locked) $("byo").hidden = true;
+
+  const { tokens, cost } = estimate();
+  $("cost-records").textContent = `${compact.format(records)} rows · 4 sources`;
+  $("cost-tokens").textContent = compact.format(tokens);
+  $("cost-total").textContent = whole.format(cost);
+  $("cost-balance").textContent = whole.format(demo.credits);
+  $("cost-balance").className = locked || demo.credits >= cost ? "good" : "bad";
+  $("packs").replaceChildren(
+    ...packs.map((amount) => {
+      const button = node(
+        "button",
+        `+${whole.format(amount)}`,
+        "button button--secondary",
+      );
+      button.type = "button";
+      button.disabled = locked;
+      button.addEventListener("click", () => {
+        demo.credits += amount;
+        render();
+      });
+      return button;
+    }),
+  );
+  const short = cost - demo.credits;
+  $("start").disabled = short > 0 || locked;
+  $("start").textContent = demo.trained
+    ? "Trained ✓"
+    : demo.training
+      ? "Training…"
+      : `Start training · ${whole.format(cost)}`;
+  $("cost-hint").textContent =
+    short > 0 && !locked
+      ? `Add ${whole.format(short)} more credits to start.`
+      : "";
+}
+
+// ---------- 2b · training run ----------
+
+const svgNs = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, parent) {
+  const element = document.createElementNS(svgNs, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    element.setAttribute(key, value);
+  }
+  parent?.append(element);
+  return element;
+}
+
+const hub = { x: 240, y: 170 };
+const nodeAt = [
+  { x: 70, y: 62, label: -44 },
+  { x: 410, y: 62, label: -44 },
+  { x: 70, y: 278, label: 50 },
+  { x: 410, y: 278, label: 50 },
+];
+
+function drawGraph() {
+  const root = $("graph");
+  root.replaceChildren();
+  root.classList.remove("is-done");
+  const defs = svg("defs", {}, root);
+  const glow = svg("radialGradient", { id: "hub-glow" }, defs);
+  svg(
+    "stop",
+    { offset: "0%", "stop-color": "#68e4c2", "stop-opacity": "0.3" },
+    glow,
+  );
+  svg(
+    "stop",
+    { offset: "100%", "stop-color": "#68e4c2", "stop-opacity": "0" },
+    glow,
+  );
+  svg("circle", { cx: hub.x, cy: hub.y, r: 140, fill: "url(#hub-glow)" }, root);
+
+  members.forEach(({ name, color }, index) => {
+    const at = nodeAt[index];
+    const up = `M${at.x} ${at.y} L${hub.x} ${hub.y}`;
+    const down = `M${hub.x} ${hub.y} L${at.x} ${at.y}`;
+    svg("path", { d: up, class: "edge", stroke: color }, root);
+    for (const offset of [0, 0.8]) {
+      const packet = svg(
+        "circle",
+        { r: 4.5, fill: color, class: "packet" },
+        root,
+      );
+      svg(
+        "animateMotion",
+        {
+          dur: "1.6s",
+          repeatCount: "indefinite",
+          begin: `${offset + index * 0.21}s`,
+          path: up,
+        },
+        packet,
+      );
+    }
+    const update = svg("circle", { r: 3, class: "packet packet--down" }, root);
+    svg(
+      "animateMotion",
+      {
+        dur: "1.6s",
+        repeatCount: "indefinite",
+        begin: `${0.4 + index * 0.21}s`,
+        path: down,
+      },
+      update,
+    );
+    const group = svg("g", { transform: `translate(${at.x} ${at.y})` }, root);
+    svg("circle", { r: 31, class: "node__ring", stroke: color }, group);
+    svg(
+      "text",
+      {
+        class: "node__initial",
+        fill: color,
+        "text-anchor": "middle",
+        dy: "0.35em",
+      },
+      group,
+    ).textContent = name[0];
+    svg(
+      "text",
+      { class: "node__label", "text-anchor": "middle", y: at.label },
+      group,
+    ).textContent = name;
+  });
+
+  const center = svg("g", { transform: `translate(${hub.x} ${hub.y})` }, root);
+  svg("circle", { r: 62, class: "hub__pulse" }, center);
+  svg("circle", { r: 50, class: "hub__core" }, center);
+  svg(
+    "text",
+    {
+      id: "hub-value",
+      class: "hub__value",
+      "text-anchor": "middle",
+      dy: "0.15em",
+    },
+    center,
+  ).textContent = "—";
+  svg(
+    "text",
+    { class: "hub__label", "text-anchor": "middle", y: 22 },
+    center,
+  ).textContent = "Shared model";
+}
+
+function drawChart(points, rounds) {
+  const width = 400;
+  const height = 170;
+  const [min, max] = [0.45, 0.96];
+  const x = (round) => (round / rounds) * width;
+  const y = (value) => height - ((value - min) / (max - min)) * height;
+  const root = $("chart");
+  root.replaceChildren();
+  const defs = svg("defs", {}, root);
+  const fade = svg(
+    "linearGradient",
+    { id: "area-fade", x1: 0, y1: 0, x2: 0, y2: 1 },
+    defs,
+  );
+  svg(
+    "stop",
+    { offset: "0%", "stop-color": "#68e4c2", "stop-opacity": "0.35" },
+    fade,
+  );
+  svg(
+    "stop",
+    { offset: "100%", "stop-color": "#68e4c2", "stop-opacity": "0" },
+    fade,
+  );
+  for (const value of [0.5, 0.7, 0.9]) {
+    svg(
+      "line",
+      { x1: 0, x2: width, y1: y(value), y2: y(value), class: "chart__grid" },
+      root,
+    );
+    svg(
+      "text",
+      { x: 4, y: y(value) - 4, class: "chart__tick" },
+      root,
+    ).textContent = `${Math.round(value * 100)}%`;
+  }
+  svg(
+    "line",
+    {
+      x1: 0,
+      x2: width,
+      y1: y(bestAlone),
+      y2: y(bestAlone),
+      class: "chart__best",
+    },
+    root,
+  );
+  const line = points
+    .map(([round, value]) => `${x(round)},${y(value)}`)
+    .join(" ");
+  const [lastRound, lastValue] = points.at(-1);
+  svg(
+    "polygon",
+    {
+      points: `0,${height} ${line} ${x(lastRound)},${height}`,
+      fill: "url(#area-fade)",
+    },
+    root,
+  );
+  svg("polyline", { points: line, class: "chart__line" }, root);
+  svg(
+    "circle",
+    { cx: x(lastRound), cy: y(lastValue), r: 5, class: "chart__dot" },
+    root,
+  );
+}
+
+const duration = (minutes) => {
+  const total = Math.round(minutes);
+  const hours = Math.floor(total / 60);
+  return hours
+    ? `${hours}h ${String(total % 60).padStart(2, "0")}m`
+    : `${total}m`;
+};
+
+function runLog(text) {
+  $("run-log").prepend(node("li", text));
+  while ($("run-log").children.length > 5) $("run-log").lastChild.remove();
+}
+
+const roundNotes = [
+  "vehicle load × cell temperature",
+  "sensor drift × thermal derating",
+  "charging profile × capacity fade",
+  "inverter losses × pack temperature",
+];
+
+async function train() {
+  const { tokens, cost } = estimate();
+  if (demo.credits < cost || demo.training) return;
+  const model = pick(models, demo.model);
+  const method = pick(methods, demo.method);
+  const rounds = pick(roundOptions, demo.rounds).value;
+  demo.credits -= cost;
+  demo.training = true;
+
+  // Synthetic learning curve that ends exactly at the evaluated accuracy.
+  const accuracyAt = (fraction, jitter = 0) =>
+    0.5 +
+    (sharedAccuracy - 0.5) * (1 - (1 - fraction) ** 2.2) +
+    jitter * 0.014 * (1 - fraction);
+  const totalMinutes = rounds * minutesPerRound;
+
+  $("run-model").textContent = model.name;
+  $("run-config").textContent =
+    `${method.name} · ${rounds} rounds · 4 companies · ${compact.format(tokens)} tokens`;
+  $("run-status").dataset.state = "running";
+  $("run-status").lastChild.textContent = "Training";
+  $("run-done").hidden = true;
+  $("run-log").replaceChildren();
+  drawGraph();
+  go("training");
+  render();
+
+  const points = [[0, 0.5]];
+  let logged = 0;
+  const started = performance.now();
+  for (;;) {
+    const progress = Math.min(1, (performance.now() - started) / trainingMs);
+    const completed = Math.floor(progress * rounds);
+    while (logged < completed) {
+      logged += 1;
+      const value = accuracyAt(
+        logged / rounds,
+        logged === rounds ? 0 : Math.sin(logged * 2.7),
+      );
+      points.push([logged, value]);
+      runLog(
+        `Round ${logged} · 4 encrypted updates · learned ${roundNotes[logged % roundNotes.length]} · ${percent(value)}`,
+      );
+    }
+    const current = progress >= 1 ? sharedAccuracy : accuracyAt(progress);
+    drawChart(
+      progress >= 1 ? points : [...points, [progress * rounds, current]],
+      rounds,
+    );
+    $("run-bar").style.width = `${progress * 100}%`;
+    $("run-round").textContent =
+      `${Math.min(rounds, completed + 1)} / ${rounds}`;
+    $("run-acc").textContent = percent(current);
+    $("hub-value").textContent = percent(current);
+    $("kpi-accuracy").textContent = percent(current);
+    $("run-tokens").textContent =
+      `${compact.format(tokens * progress)} / ${compact.format(tokens)}`;
+    $("run-credits").textContent =
+      `${whole.format(cost * progress)} / ${whole.format(cost)}`;
+    $("run-elapsed").textContent = duration(totalMinutes * progress);
+    $("run-eta").textContent =
+      progress >= 1 ? "Done" : duration(totalMinutes * (1 - progress));
+    if (progress >= 1) break;
+    await wait(100);
+  }
+
+  demo.training = false;
+  demo.trained = true;
+  $("graph").classList.add("is-done");
+  $("run-status").dataset.state = "done";
+  $("run-status").lastChild.textContent = "Complete";
+  runLog(
+    `Model ready · ${percent(sharedAccuracy)} vs ${percent(bestAlone)} best single company`,
+  );
+  $("run-done").hidden = false;
+  render();
+}
+
+// ---------- 3 · results ----------
+
+function splitBar(target, parts) {
+  const total = parts.reduce((sum, { value }) => sum + value, 0) || 1;
+  target.replaceChildren(
+    ...parts.map(({ value, color }) => {
+      const segment = node("span");
+      segment.style.width = `${(value / total) * 100}%`;
+      segment.style.background = color;
+      return segment;
+    }),
+  );
+}
+
+function legendRow(color, label, value, highlight) {
+  const item = node("li", undefined, highlight ? "is-me" : undefined);
+  const dot = node("i");
+  dot.style.background = color;
+  item.append(dot, node("span", label), node("b", value));
+  return item;
+}
+
+function renderResults() {
+  $("factors").replaceChildren(
+    ...factors.flatMap(([label, source], index) => {
+      const chip = node("span", undefined, "factor");
+      chip.style.setProperty("--tone", memberById[source].color);
+      chip.append(
+        node("strong", label),
+        node("small", memberById[source].name),
+      );
+      return index ? [node("span", "+", "factor__plus"), chip] : [chip];
+    }),
+    node("span", "→", "factor__plus"),
+    node("span", "Accelerated degradation", "factor factor--outcome"),
+  );
+
+  const rows = [
+    ...members.map(({ name, color }, i) => ({
+      label: `${name} alone`,
+      value: aloneAccuracy[i],
+      color,
+    })),
+    { label: "Shared model", value: sharedAccuracy, shared: true },
+  ];
+  $("result-bars").replaceChildren(
+    ...rows.map(({ label, value, color, shared }) => {
+      const row = node(
+        "div",
+        undefined,
+        shared ? "acc-row acc-row--shared" : "acc-row",
+      );
+      const track = node("div", undefined, "acc-track");
+      const fill = node("div", undefined, "acc-fill");
+      if (color) fill.style.background = color;
+      fill.style.width = `${value * 100}%`;
+      track.append(fill);
+      row.append(node("span", label), track, node("strong", percent(value)));
+      return row;
+    }),
+  );
+
+  splitBar(
+    $("share-bar"),
+    members.map(({ color }, i) => ({ value: shapley[i], color })),
+  );
+  $("share-list").replaceChildren(
+    ...members.map(({ id, name, color }, i) =>
+      legendRow(color, name, percent(shapley[i]), id === me),
+    ),
+  );
+}
+
+// ---------- 4 · use the AI ----------
+
+function renderPersonas() {
+  $("personas").replaceChildren(
+    ...members.map((member) => {
+      const tab = node("button", undefined, "persona");
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(demo.persona === member.id));
+      tab.style.setProperty("--tone", member.color);
+      tab.append(
+        node("span", member.name[0], "mark"),
+        node("strong", member.name),
+      );
+      tab.addEventListener("click", () => {
+        demo.persona = member.id;
+        $("chat").replaceChildren();
+        renderPersonas();
+      });
+      return tab;
+    }),
+  );
+  const persona = memberById[demo.persona];
+  const suggestion = node("button", persona.question, "suggestion");
+  suggestion.type = "button";
+  suggestion.addEventListener("click", () => ask(persona.question));
+  $("suggestion").replaceChildren(suggestion);
+  if (!$("chat").children.length) {
+    $("chat").append(
+      node(
+        "p",
+        `Asking as ${persona.name}. Same shared model, answers tailored to ${persona.role.toLowerCase()} decisions.`,
+        "chat__hint",
+      ),
+    );
+  }
+}
+
+function answerFor(persona, question) {
+  const text = question.toLowerCase();
+  const routed = members.find(
+    ({ id, name }) => id !== persona.id && text.includes(name.toLowerCase()),
+  );
+  if (routed) {
+    return {
+      text: `${routed.name}'s proprietary data stays private. Shared insight relevant to you: the strongest predictor is the combination of ${factors
+        .map(([label]) => label.toLowerCase())
+        .join(", ")}.`,
+    };
+  }
+  if (
+    text === persona.question.toLowerCase() ||
+    /risk|degrad|sensor|cell|power|charg|temperat|what should|improve/.test(
+      text,
+    )
+  ) {
+    return { text: persona.answer, actions: persona.actions };
+  }
+  return {
+    text: `I answer questions about battery degradation using intelligence shared by all four companies. Try: "${persona.question}"`,
+  };
+}
+
+async function ask(question) {
+  const persona = memberById[demo.persona];
+  const chat = $("chat");
+  chat.querySelector(".chat__hint")?.remove();
+  chat.append(node("div", question, "msg msg--user"));
+  const reply = node("div", undefined, "msg msg--ai");
+  const body = node("p", "", "msg__text");
+  reply.append(node("span", "Shared battery intelligence", "msg__who"), body);
+  chat.append(reply);
+  chat.scrollTop = chat.scrollHeight;
+
+  const { text, actions } = answerFor(persona, question);
+  const started = performance.now();
+  const words = text.split(" ");
+  for (let i = 1; i <= words.length; i += 1) {
+    body.textContent = words.slice(0, i).join(" ");
+    chat.scrollTop = chat.scrollHeight;
+    await wait(28);
+  }
+  if (actions) {
+    const list = node("ul", undefined, "msg__actions");
+    list.append(...actions.map((action) => node("li", action)));
+    reply.append(list);
+  }
+  const tokens = Math.round((question.length + text.length) / 3.6);
+  reply.append(
+    node(
+      "small",
+      `${tokens} tokens · ${((performance.now() - started) / 1000).toFixed(1)}s · internal access, not billed · illustrative output`,
+      "msg__meta",
+    ),
+  );
+  chat.scrollTop = chat.scrollHeight;
+}
+
+const apiBase = "https://api.meridian.example/v1";
+const mcpUrl = "https://mcp.meridian.example/battery-intel/sse";
+const endpoints = [
+  ["Predict", `POST ${apiBase}/models/battery-intel/predict`],
+  ["Chat", `POST ${apiBase}/chat`],
+  ["MCP", mcpUrl],
+];
+
+function renderAccess() {
+  const key = demo.apiKey;
+  $("api-key").textContent = key ?? "No key yet";
+  $("key-copy").hidden = !key;
+  $("key-new").textContent = key ? "Regenerate key" : "Generate key";
+  $("endpoints").replaceChildren(
+    ...endpoints.map(([label, value]) => {
+      const item = node("li");
+      const button = node("button", "Copy", "button button--quiet button--sm");
+      button.type = "button";
+      button.addEventListener("click", () =>
+        copy(value.replace(/^POST /, ""), button),
+      );
+      item.append(
+        node("span", label, "endpoint__label"),
+        node("code", value),
+        button,
+      );
+      return item;
+    }),
+  );
+  $("mcp-config").textContent = JSON.stringify(
+    {
+      mcpServers: {
+        "meridian-battery": {
+          url: mcpUrl,
+          headers: { Authorization: `Bearer ${key ?? "<API_KEY>"}` },
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
+
+// ---------- 5 · licensing ----------
+
+function renderLicensing() {
+  choices($("token-options"), tokenOptions, "tokens", (option) =>
+    whole.format((option.value / 1e6) * usdPerMillionTokens),
+  );
+  const tokens = pick(tokenOptions, demo.tokens).value;
+  $("estimate").textContent = whole.format(
+    (tokens / 1e6) * usdPerMillionTokens,
+  );
+}
+
+function settle(event) {
+  event.preventDefault();
+  const tokens = pick(tokenOptions, demo.tokens).value;
+  const gross = Math.round((tokens / 1e6) * usdPerMillionTokens * 100);
+  const compute = Math.floor(gross * computeShare);
+  const platform = Math.floor(gross * platformShare);
+  const pool = gross - compute - platform;
+  const payouts = splitCents(pool, shapley);
+
+  const head = node("div", undefined, "receipt__head");
+  head.append(
+    node("strong", money.format(gross / 100), "receipt__gross"),
+    node("small", `Northwind EV · ${compact.format(tokens)} tokens`, "muted"),
+  );
+  const bar = node("div", undefined, "split-bar split-bar--tall");
+  splitBar(bar, [
+    { value: compute, color: "#5b6b80" },
+    { value: platform, color: "#c58bf0" },
+    ...members.map(({ color }, i) => ({ value: payouts[i], color })),
+  ]);
+  const fixed = node("ul", undefined, "legend");
+  fixed.append(
+    legendRow(
+      "#5b6b80",
+      "Compute & hosting (20%)",
+      money.format(compute / 100),
+    ),
+    legendRow("#c58bf0", "Platform (15%)", money.format(platform / 100)),
+  );
+  const poolHead = node("p", undefined, "pool-head");
+  poolHead.append(
+    node("span", "Contributor pool (65%) · by attribution"),
+    node("b", money.format(pool / 100)),
+  );
+  const contributors = node("ul", undefined, "legend");
+  contributors.append(
+    ...members.map(({ id, name, color }, i) =>
+      legendRow(
+        color,
+        `${name} · ${percent(shapley[i])}`,
+        money.format(payouts[i] / 100),
+        id === me,
+      ),
+    ),
+  );
+  const mine = payouts[members.findIndex(({ id }) => id === me)];
+  const you = node("div", undefined, "you-receive");
+  you.append(
+    node("span", "Toyota receives"),
+    node("strong", money.format(mine / 100)),
+  );
+  $("receipt").replaceChildren(
+    head,
+    bar,
+    fixed,
+    poolHead,
+    contributors,
+    you,
+    node(
+      "code",
+      `Receipt ${crypto.randomUUID?.() ?? randomHex(16)}`,
+      "receipt__id",
+    ),
+  );
+  $("receipt").classList.remove("pop");
+  void $("receipt").offsetWidth;
+  $("receipt").classList.add("pop");
+  demo.earnedCents += mine;
+  render();
+}
+
+// ---------- render ----------
+
+// Progress survives a reload (per tab). In-flight uploads/training are not
+// saved, so a reload mid-run returns to the last settled state.
+const stateKey = "meridian-demo-state";
+
+function saveState() {
+  if (demo.training || demo.uploading) return;
+  sessionStorage.setItem(
+    stateKey,
+    JSON.stringify({
+      demo,
+      customModels: models.slice(builtInModels),
+      upload: { file: memberById[me].file, bytes: memberById[me].bytes },
+    }),
+  );
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(stateKey));
+    if (!saved?.demo) return;
+    demo = { ...initial(), ...saved.demo, training: false, uploading: false };
+    // The live training view isn't restorable; land on the next stable step.
+    if (demo.step === "training")
+      demo.step = demo.trained ? "results" : "train";
+    models.push(...(saved.customModels ?? []));
+    if (!pick(models, demo.model)) demo.model = "transformer";
+    Object.assign(memberById[me], saved.upload);
+  } catch {
+    sessionStorage.removeItem(stateKey);
+  }
+}
+
+function render() {
+  $("credits").textContent = whole.format(demo.credits);
+  $("kpi-members").textContent = `${demo.uploaded ? 4 : 3} / 4`;
+  const [status, tone] = demo.trained
+    ? ["Ready", "good"]
+    : demo.training
+      ? ["Training", "warn"]
+      : ["Not trained", "muted"];
+  $("kpi-status").textContent = status;
+  $("kpi-status").className = tone;
+  if (demo.trained) $("kpi-accuracy").textContent = percent(sharedAccuracy);
+  else if (!demo.training) $("kpi-accuracy").textContent = "—";
+  $("kpi-earned").textContent = money.format(demo.earnedCents / 100);
+  if (!demo.uploading) renderMembers();
+  renderInvites();
+  renderSetup();
+  if (demo.trained) renderResults();
+  renderLicensing();
+  go(demo.step);
+  saveState();
+}
+
+function restart() {
+  sessionStorage.removeItem(stateKey);
+  demo = initial();
+  memberById[me].file = "fleet_operating_data.parquet";
+  memberById[me].bytes = 1_200_000_000;
+  models.length = builtInModels;
+  $("receipt").replaceChildren(node("p", "No usage settled yet", "muted"));
+  $("chat").replaceChildren();
+  $("menu-list").hidden = true;
+  renderPersonas();
+  renderAccess();
+  render();
+}
+
+function showApp() {
+  sessionStorage.setItem("meridian-demo-login", "1");
+  $("login").hidden = true;
+  $("app").hidden = false;
+  render();
+}
+
+function boot() {
+  $("login-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    showApp();
+  });
+  $("logout").addEventListener("click", () => {
+    sessionStorage.removeItem("meridian-demo-login");
+    restart();
+    $("login").hidden = false;
+    $("app").hidden = true;
+  });
+  $("reset").addEventListener("click", restart);
+  $("menu").addEventListener("click", () => {
+    const open = $("menu-list").hidden;
+    $("menu-list").hidden = !open;
+    $("menu").setAttribute("aria-expanded", String(open));
+  });
+  for (const item of document.querySelectorAll(".stepper li")) {
+    item.querySelector("button").addEventListener("click", () => {
+      const step = item.dataset.step;
+      // The run page only has content if training happened in this visit.
+      const ran = demo.training || $("run-log").children.length > 0;
+      go(step === "train" && ran ? "training" : step);
+    });
+  }
+  $("start").addEventListener("click", train);
+  $("to-results").addEventListener("click", () => go("results"));
+  $("to-use").addEventListener("click", () => go("use"));
+  $("to-settle").addEventListener("click", () => go("settle"));
+  $("byo-toggle").addEventListener("click", () => {
+    $("byo").hidden = !$("byo").hidden;
+  });
+  $("byo-mock").addEventListener("click", () =>
+    addCustomModel($("byo-name").value, $("byo-framework").value, 180e6),
+  );
+  $("byo-file").addEventListener("change", () => {
+    const file = $("byo-file").files[0];
+    if (file) {
+      addCustomModel(
+        $("byo-name").value || file.name,
+        $("byo-framework").value,
+        file.size,
+      );
+    }
+  });
+  $("ask-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = $("ask").value.trim();
+    if (!question) return;
+    $("ask").value = "";
+    ask(question);
+  });
+  $("key-new").addEventListener("click", () => {
+    demo.apiKey = `mrd_test_${randomHex(16)}`;
+    renderAccess();
+  });
+  $("key-copy").addEventListener("click", () =>
+    copy(demo.apiKey, $("key-copy")),
+  );
+  $("mcp-copy").addEventListener("click", () =>
+    copy($("mcp-config").textContent, $("mcp-copy")),
+  );
+  $("pay-form").addEventListener("submit", settle);
+  $("invite-toggle").addEventListener("click", () => {
+    $("invite-form").hidden = !$("invite-form").hidden;
+    if (!$("invite-form").hidden) $("invite-company").focus();
+  });
+  $("invite-cancel").addEventListener("click", () => {
+    $("invite-form").reset();
+    $("invite-form").hidden = true;
+  });
+  $("invite-form").addEventListener("submit", sendInvite);
+
+  loadState();
+  renderPersonas();
+  renderAccess();
+  if (sessionStorage.getItem("meridian-demo-login")) showApp();
+  else {
+    $("login").hidden = false;
+    $("app").hidden = true;
+  }
+}
+
+boot();
