@@ -444,3 +444,92 @@ test("FR-007/SC-004: audit export includes the chain and tampering makes the led
   assert.equal(after.count, original.count);
   assert.equal(after.valid, false);
 });
+
+test("TRN-001/TRN-002/TRN-003/TRN-004: training runs reproduce the published evaluation and stay off the ledger", async (t) => {
+  const { request } = await setup(t);
+  const options = await request("/api/training/options");
+  assert.equal(options.status, 200);
+  const capability = options.data.capabilities.find(
+    ({ id }) => id === "equipment-failure",
+  );
+  assert.ok(capability);
+  const before = await request("/api/state");
+
+  const published = await request("/api/training-runs", {
+    capabilityId: capability.id,
+    sources: options.data.organizations.map(({ id }) => ({
+      organizationId: id,
+      dataVersionId: "v1",
+    })),
+    trainingSize: 1_024,
+    prior: 1,
+  });
+  assert.equal(published.status, 201);
+  const reference = getEvaluation(capability.id, "v1");
+  assert.deepEqual(published.data.evaluation.coalitions, reference.coalitions);
+  assert.deepEqual(
+    published.data.evaluation.allocations,
+    reference.allocations,
+  );
+  assert.equal(published.data.curve.at(-1).correct, reference.fullCorrect);
+
+  const partial = await request("/api/training-runs", {
+    capabilityId: capability.id,
+    sources: [{ organizationId: "forge-industries", dataVersionId: "v2" }],
+    trainingSize: 256,
+    prior: 0.5,
+  });
+  assert.equal(partial.status, 201);
+  const shares = Object.fromEntries(
+    partial.data.evaluation.allocations.map(({ organizationId, shareBps }) => [
+      organizationId,
+      shareBps,
+    ]),
+  );
+  assert.deepEqual(shares, {
+    materialworks: 0,
+    "forge-industries": 10_000,
+    "meridian-logistics": 0,
+  });
+
+  for (const invalid of [
+    {
+      capabilityId: "nope",
+      sources: [{ organizationId: "materialworks", dataVersionId: "v1" }],
+      trainingSize: 256,
+      prior: 1,
+    },
+    {
+      capabilityId: capability.id,
+      sources: [{ organizationId: "materialworks", dataVersionId: "v2" }],
+      trainingSize: 256,
+      prior: 1,
+    },
+    {
+      capabilityId: capability.id,
+      sources: [
+        { organizationId: "materialworks", dataVersionId: "v1" },
+        { organizationId: "materialworks", dataVersionId: "v1" },
+      ],
+      trainingSize: 256,
+      prior: 1,
+    },
+    {
+      capabilityId: capability.id,
+      sources: [{ organizationId: "materialworks", dataVersionId: "v1" }],
+      trainingSize: 300,
+      prior: 1,
+    },
+  ]) {
+    assert.equal((await request("/api/training-runs", invalid)).status, 400);
+  }
+
+  const runs = await request("/api/training-runs");
+  assert.deepEqual(
+    runs.data.runs.map(({ id }) => id),
+    [partial.data.id, published.data.id],
+  );
+  const after = await request("/api/state");
+  assert.equal(after.data.activeVersionId, before.data.activeVersionId);
+  assert.equal(after.data.audit.head, before.data.audit.head);
+});

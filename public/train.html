@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1019">
+    <title>Meridian · Training</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="train.css">
+    <script type="module" src="train.js"></script>
+  </head>
+  <body class="dash">
+    <div class="app">
+      <header class="site-header">
+        <div class="site-header__inner">
+          <a class="brand" href="/" aria-label="Dashboard">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span><strong>Meridian</strong><small>Intelligence Exchange</small></span>
+          </a>
+          <span id="backend" class="pill">Connecting…</span>
+          <div class="user">
+            <span class="credits"><small>Free credits</small><strong id="credits">$0</strong></span>
+            <a class="button button--quiet" href="/">Dashboard</a>
+          </div>
+        </div>
+      </header>
+
+      <main class="container dash-main tr">
+        <div class="tr__head">
+          <div>
+            <h1>Train a model</h1>
+            <p class="muted">Real training and evaluation on the Meridian backend, using synthetic consortium data.</p>
+          </div>
+          <span id="active" class="muted small"></span>
+        </div>
+
+        <p id="error" class="tr__error" role="alert" hidden></p>
+
+        <section class="panel tr__setup">
+          <form id="setup" class="train-grid">
+            <div class="config">
+              <fieldset>
+                <legend>Capability</legend>
+                <div id="capabilities" class="choices choices--row"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Data sources</legend>
+                <div id="sources" class="tr__sources"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Training examples</legend>
+                <div id="sizes" class="choices choices--row"></div>
+              </fieldset>
+              <fieldset>
+                <legend>Smoothing prior</legend>
+                <div id="priors" class="choices choices--row"></div>
+              </fieldset>
+            </div>
+
+            <aside class="cost">
+              <h2>Run</h2>
+              <dl class="cost__rows">
+                <dt>Sources</dt><dd id="cost-sources">—</dd>
+                <dt>Examples × sources</dt><dd id="cost-units">—</dd>
+                <dt>Benchmark</dt><dd id="cost-benchmark">—</dd>
+                <dt>Cost</dt><dd id="cost-total" class="cost__total">—</dd>
+                <dt>Free credits</dt><dd id="cost-balance">—</dd>
+              </dl>
+              <button id="start" class="button button--primary" type="submit" disabled>Start training</button>
+              <p id="hint" class="hint"></p>
+              <p class="muted small">Credits are free demo credits kept in this browser. No payment is taken.</p>
+            </aside>
+          </form>
+        </section>
+
+        <section id="result" class="panel tr__result" hidden aria-live="polite">
+          <header class="tr__result-head">
+            <div>
+              <span class="tr__ok">✓ Trained</span>
+              <h2 id="r-title">—</h2>
+              <p id="r-config" class="muted small"></p>
+            </div>
+            <dl class="tr__ids">
+              <div><dt>Model</dt><dd id="r-model">—</dd></div>
+              <div><dt>Benchmark</dt><dd id="r-benchmark">—</dd></div>
+            </dl>
+          </header>
+
+          <div class="kpis">
+            <div><span>Accuracy</span><strong id="r-acc">—</strong><small id="r-acc-sub"></small></div>
+            <div><span>No-data baseline</span><strong id="r-base">—</strong><small>Before any source is added</small></div>
+            <div><span>Active published model</span><strong id="r-active">—</strong><small id="r-active-sub"></small></div>
+            <div><span>Training time</span><strong id="r-time">—</strong><small>Fit + every coalition scored</small></div>
+          </div>
+
+          <div class="results-grid">
+            <div class="card">
+              <h2>Learning curve</h2>
+              <svg id="r-curve" class="tr__curve" viewBox="0 0 420 180" role="img" aria-label="Benchmark accuracy by number of training examples"></svg>
+            </div>
+            <div class="card">
+              <h2>Contribution attribution</h2>
+              <p id="r-method" class="muted small"></p>
+              <div id="r-split" class="split-bar split-bar--tall" aria-hidden="true"></div>
+              <ul id="r-shares" class="legend"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Every coalition on the benchmark</h2>
+            <div id="r-coalitions" class="tr__coalitions"></div>
+          </div>
+        </section>
+
+        <section class="panel tr__history">
+          <div class="card__head"><h2>Runs</h2><span id="run-count" class="muted small"></span></div>
+          <ol id="runs" class="tr__runs"></ol>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

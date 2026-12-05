@@ -7,10 +7,14 @@ import {
   capabilities,
   consortium,
   contributionManifests,
+  dataVersionsFor,
   getEvaluation,
   getModelFingerprint,
   getProofWeights,
   organizations,
+  signalNamesFor,
+  trainCandidate,
+  trainingOptions,
   versions,
 } from "../model/demo-model.mjs";
 import { getPayouts, policy } from "./economics.mjs";
@@ -54,7 +58,19 @@ const usageSchema = z.strictObject({
   scenarioId: id,
   quantity: z.number().int().min(1).max(50),
 });
+const trainingSchema = z.strictObject({
+  capabilityId: id,
+  sources: z
+    .array(z.strictObject({ organizationId: id, dataVersionId: id }))
+    .min(1)
+    .max(organizations.length),
+  trainingSize: z
+    .number()
+    .refine((value) => trainingOptions.sampleSizes.includes(value)),
+  prior: z.number().refine((value) => trainingOptions.priors.includes(value)),
+});
 const maxBodyBytes = 16_384;
+const maxTrainingRuns = 20;
 
 class RequestError extends Error {
   constructor(status, code, message) {
@@ -530,6 +546,7 @@ async function serveAsset(pathname, response) {
     "/": "dashboard.html",
     "/dashboard": "dashboard.html",
     "/home": "index.html",
+    "/train": "train.html",
   };
   const name = aliases[pathname] ?? pathname.slice(1);
   const type = staticTypes.get(extname(name));
@@ -551,7 +568,63 @@ async function serveAsset(pathname, response) {
   }
 }
 
-async function route(request, response, store, privateUsage, proofPolicy) {
+function trainingOptionsResponse() {
+  return {
+    ...trainingOptions,
+    organizations: organizations.map(({ id, name, role }) => ({
+      id,
+      name,
+      role,
+    })),
+    versions: versions.map(({ id, name, description }) => ({
+      id,
+      name,
+      description,
+    })),
+    capabilities: capabilities.map(({ id, name, description }) => ({
+      id,
+      name,
+      description,
+      signals: signalNamesFor(id),
+      dataVersions: dataVersionsFor(id),
+    })),
+  };
+}
+
+// TRN-004: candidates live in memory and never touch the ledger.
+function startTraining(input, runs) {
+  const dataVersions = dataVersionsFor(input.capabilityId);
+  if (!dataVersions) fail(400, "INVALID_INPUT", "Unknown capability.");
+  const seen = new Set();
+  for (const { organizationId, dataVersionId } of input.sources) {
+    if (seen.has(organizationId))
+      fail(400, "INVALID_INPUT", "Each data source can be included once.");
+    seen.add(organizationId);
+    if (!dataVersions[organizationId]?.includes(dataVersionId))
+      fail(400, "INVALID_INPUT", "Unknown data source or data version.");
+  }
+  const started = performance.now();
+  const result = trainCandidate(input);
+  const run = {
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    ...input,
+    ...result,
+    durationMs: Math.round((performance.now() - started) * 10) / 10,
+  };
+  runs.unshift(run);
+  runs.length = Math.min(runs.length, maxTrainingRuns);
+  return run;
+}
+
+async function route(
+  request,
+  response,
+  store,
+  privateUsage,
+  proofPolicy,
+  runs,
+) {
   const url = new URL(request.url, "http://localhost");
   const key = `${request.method} ${url.pathname}`;
   switch (key) {
@@ -586,6 +659,15 @@ async function route(request, response, store, privateUsage, proofPolicy) {
       const result = await privateUsage(input);
       return json(response, result.replayed ? 200 : 201, result);
     }
+    case "GET /api/training/options":
+      return json(response, 200, trainingOptionsResponse());
+    case "GET /api/training-runs":
+      return json(response, 200, { runs });
+    case "POST /api/training-runs": {
+      checkOrigin(request);
+      const input = await parseBody(request, trainingSchema);
+      return json(response, 201, startTraining(input, runs));
+    }
     case "GET /api/audit":
       return json(response, 200, await verifyAuditProofs(store.read().audit));
     case "GET /api/audit/export": {
@@ -614,6 +696,7 @@ export function createApp({ ledgerPath }) {
     contributionManifests,
   );
   const privateUsage = createUsageHandler(store, receiverPrivateKeyPath);
+  const trainingRuns = [];
   return createServer(
     { requestTimeout: 15_000, headersTimeout: 10_000 },
     async (request, response) => {
@@ -625,7 +708,14 @@ export function createApp({ ledgerPath }) {
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       );
       try {
-        await route(request, response, store, privateUsage, proofPolicy);
+        await route(
+          request,
+          response,
+          store,
+          privateUsage,
+          proofPolicy,
+          trainingRuns,
+        );
       } catch (error) {
         if (error instanceof RequestError) {
           json(response, error.status, {

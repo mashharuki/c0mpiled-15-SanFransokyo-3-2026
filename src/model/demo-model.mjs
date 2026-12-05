@@ -151,15 +151,15 @@ function signalsFor({ label, draws }, reliability) {
   );
 }
 
-function fitModel(fixture, reliability) {
-  const model = organizations.map(() => [1, 1]);
+function fitModel(fixture, reliability, prior = 1) {
+  const model = organizations.map(() => [prior, prior]);
   for (const example of fixture) {
     for (const [index, signal] of signalsFor(example, reliability).entries()) {
       model[index][example.label] += signal;
     }
   }
 
-  const outcomesPerClass = fixture.length / 2 + 2;
+  const outcomesPerClass = fixture.length / 2 + 2 * prior;
   return model.map((positiveCounts) => {
     const [low, high] = positiveCounts.map((count) => count / outcomesPerClass);
     return {
@@ -210,7 +210,7 @@ function joiningOrders(members) {
 
 const orders = joiningOrders(organizations.map((_, index) => index));
 
-function computeAllocations(counts) {
+function computeAllocations(counts, { allowEmpty = false } = {}) {
   const units = organizations.map(() => 0);
   for (const order of orders) {
     let before = 0;
@@ -224,7 +224,11 @@ function computeAllocations(counts) {
     id: organizationIds[index],
     weight: Math.max(0, unit),
   }));
-  const shares = allocateInteger(10_000, weights);
+  const empty = !weights.some(({ weight }) => weight > 0);
+  const shares =
+    allowEmpty && empty
+      ? weights.map(() => 0)
+      : allocateInteger(10_000, weights);
   return units.map((unit, index) => ({
     organizationId: organizationIds[index],
     shapleyUnits: unit,
@@ -237,7 +241,14 @@ function fingerprint(value) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-function makeEvaluation(capabilityId, versionId, counts, benchmarkId, modelId) {
+function makeEvaluation(
+  capabilityId,
+  versionId,
+  counts,
+  benchmarkId,
+  modelId,
+  allocationOptions,
+) {
   const assessment = {
     capabilityId,
     versionId,
@@ -252,7 +263,7 @@ function makeEvaluation(capabilityId, versionId, counts, benchmarkId, modelId) {
       ),
       correct,
     })),
-    allocations: computeAllocations(counts),
+    allocations: computeAllocations(counts, allocationOptions),
   };
   return {
     id: `evaluation-${capabilityId}-${versionId}-${fingerprint({ modelId, assessment }).slice(0, 16)}`,
@@ -261,26 +272,18 @@ function makeEvaluation(capabilityId, versionId, counts, benchmarkId, modelId) {
 }
 
 const trained = new Map();
+const benchmarks = new Map();
 for (const { id: capabilityId } of capabilities) {
   const profile = featureProfiles[capabilityId];
   const training = syntheticFixture(profile.seed, trainingSize);
   const heldOut = syntheticFixture(profile.seed ^ 0x5da7, benchmarkSize);
   const benchmarkId = `industrial-${capabilityId}-${fingerprint(heldOut).slice(0, 16)}`;
+  benchmarks.set(capabilityId, { heldOut, benchmarkId });
   for (const { id: versionId } of versions) {
     const reliability = profile.reliability[versionId];
     const model = fitModel(training, reliability);
     const counts = evaluateCoalitions(model, heldOut, reliability);
-    const modelId = fingerprint({
-      algorithm: "smoothed-binary-likelihood-q1000-v1",
-      model: model.map(
-        ({ positiveCounts, observationsPerClass, logEvidence }) => ({
-          positiveCounts,
-          observationsPerClass,
-          logEvidence,
-        }),
-      ),
-      scenarios: profile.scenarioSignals,
-    });
+    const modelId = modelFingerprint(model, profile);
     trained.set(`${capabilityId}/${versionId}`, {
       model,
       modelId,
@@ -293,6 +296,104 @@ for (const { id: capabilityId } of capabilities) {
       ),
     });
   }
+}
+
+function modelFingerprint(model, profile) {
+  return fingerprint({
+    algorithm: "smoothed-binary-likelihood-q1000-v1",
+    model: model.map(
+      ({ positiveCounts, observationsPerClass, logEvidence }) => ({
+        positiveCounts,
+        observationsPerClass,
+        logEvidence,
+      }),
+    ),
+    scenarios: profile.scenarioSignals,
+  });
+}
+
+// ---------- candidate training runs (TRN-001..005) ----------
+
+export const trainingOptions = {
+  sampleSizes: [128, 256, 512, 1_024, 2_048],
+  priors: [0.5, 1, 2],
+  defaultSampleSize: trainingSize,
+  defaultPrior: 1,
+  benchmarkSize,
+};
+
+// Data versions each organization can train with, per capability. A later
+// version is offered only where that organization's data actually changed.
+export function dataVersionsFor(capabilityId) {
+  const profile = featureProfiles[capabilityId];
+  if (!profile) return undefined;
+  return Object.fromEntries(
+    organizations.map(({ id }, index) => [
+      id,
+      versions
+        .filter(
+          ({ id: versionId }, position) =>
+            position === 0 ||
+            profile.reliability[versionId][index] !==
+              profile.reliability[versions[position - 1].id][index],
+        )
+        .map(({ id: versionId }) => versionId),
+    ]),
+  );
+}
+
+export function signalNamesFor(capabilityId) {
+  return featureProfiles[capabilityId]?.signalNames;
+}
+
+// Fit on the chosen sources and score every coalition on the fixed benchmark.
+// Excluded sources keep zero evidence, so they add nothing and earn 0%.
+export function trainCandidate({
+  capabilityId,
+  sources,
+  trainingSize: size,
+  prior,
+}) {
+  const profile = featureProfiles[capabilityId];
+  const { heldOut, benchmarkId } = benchmarks.get(capabilityId);
+  const reliability = organizations.map(({ id }, index) => {
+    const source = sources.find(({ organizationId }) => organizationId === id);
+    return profile.reliability[source?.dataVersionId ?? versions[0].id][index];
+  });
+  const included = organizations.map(({ id }) =>
+    sources.some(({ organizationId }) => organizationId === id),
+  );
+  const fit = (examples) =>
+    fitModel(syntheticFixture(profile.seed, examples), reliability, prior).map(
+      (feature, index) =>
+        included[index] ? feature : { ...feature, logEvidence: [0, 0] },
+    );
+
+  const model = fit(size);
+  const counts = evaluateCoalitions(model, heldOut, reliability);
+  const modelId = modelFingerprint(model, profile);
+  const curve = [];
+  for (let examples = 16; examples < size; examples *= 2) {
+    curve.push({
+      examples,
+      correct: evaluateCoalitions(fit(examples), heldOut, reliability)[
+        allContributors
+      ],
+    });
+  }
+  curve.push({ examples: size, correct: counts[allContributors] });
+  return {
+    modelId,
+    evaluation: makeEvaluation(
+      capabilityId,
+      "candidate",
+      counts,
+      benchmarkId,
+      modelId,
+      { allowEmpty: true },
+    ),
+    curve,
+  };
 }
 
 function makeContribution(capabilityId, organization, index, versionIds) {

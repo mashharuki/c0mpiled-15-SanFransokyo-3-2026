@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 npm start
 ```
 
-Open the [Meridian dashboard](http://127.0.0.1:4173) or the [evaluation app](http://127.0.0.1:4173/home). Follow the [local demo instructions](docs/setup.md#run-the-local-demo) or see the [product specification](specs/001-programmable-ip/spec.md).
+Open the [Meridian dashboard](http://127.0.0.1:4173) the [evaluation app](http://127.0.0.1:4173/home), or [train a candidate model](http://127.0.0.1:4173/train) on the backend ([spec](specs/003-training-runs/spec.md)). Follow the [local demo instructions](docs/setup.md#run-the-local-demo) or see the [product specification](specs/001-programmable-ip/spec.md).
 
 ## Verification
 

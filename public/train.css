@@ -1,0 +1,285 @@
+/* Training page (specs/003-training-runs). Builds on dashboard.css. */
+
+.tr {
+  gap: 18px;
+}
+
+.tr__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.tr h2 {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.tr__head h1 {
+  font-size: 1.9rem;
+  letter-spacing: -0.04em;
+}
+
+.pill--live {
+  border-color: #2c5b51;
+  color: var(--signal-strong);
+}
+
+.tr__error {
+  padding: 12px 16px;
+  border: 1px solid #7a4a2a;
+  border-radius: 10px;
+  background: #2a1a10;
+  color: #f3c79c;
+  font-size: 0.88rem;
+}
+
+.tr__setup,
+.tr__result,
+.tr__history {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.tr__sources {
+  display: grid;
+  gap: 8px;
+}
+
+.tr__source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  transition: opacity 0.15s ease;
+}
+
+.tr__source.is-off {
+  opacity: 0.5;
+}
+
+.tr__source-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.tr__source-main input {
+  accent-color: var(--signal);
+}
+
+.tr__source-main strong,
+.tr__source-main small {
+  display: block;
+}
+
+.tr__source-main small {
+  color: var(--dim);
+  font-size: 0.74rem;
+}
+
+.tr__dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--tone);
+}
+
+.tr__versions {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.tr__versions button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tr__versions button[aria-pressed="true"] {
+  background: #68e4c224;
+  color: var(--signal-strong);
+}
+
+.tr__versions button:disabled {
+  cursor: default;
+}
+
+.tr__result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.tr__ok {
+  color: var(--signal-strong);
+  font: 700 0.7rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tr__ids {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+.tr__ids div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tr__ids dt {
+  color: var(--dim);
+}
+
+.tr__ids dd {
+  margin: 0;
+  font-family: var(--mono);
+}
+
+.tr__curve {
+  width: 100%;
+  height: auto;
+}
+
+.tr__grid {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+}
+
+.tr__ref {
+  stroke: var(--warning, #efbd82);
+  stroke-dasharray: 6 4;
+}
+
+.tr__tick {
+  fill: var(--dim);
+  font: 10px var(--mono);
+}
+
+.tr__tick--ref {
+  fill: #efbd82;
+}
+
+.tr__line {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.tr__point {
+  fill: var(--signal);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.tr__coalitions {
+  display: grid;
+  gap: 6px;
+}
+
+.tr__coalition {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) 2fr 64px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.84rem;
+}
+
+.tr__coalition b {
+  font-family: var(--mono);
+  text-align: right;
+}
+
+.tr__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.tr__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #83a9f3;
+}
+
+.tr__bar span.is-best {
+  background: var(--signal);
+}
+
+.tr__runs {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.tr__run {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tr__run[aria-current="true"] {
+  border-color: var(--signal);
+}
+
+.tr__run strong {
+  font-family: var(--mono);
+}
+
+.tr__run small,
+.tr__run time {
+  color: var(--dim);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 1000px) {
+  .tr__coalition {
+    grid-template-columns: 1fr 64px;
+  }
+  .tr__coalition .tr__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tr__run {
+    grid-template-columns: 70px 1fr;
+  }
+}
