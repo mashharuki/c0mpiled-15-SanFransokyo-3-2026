@@ -2,9 +2,18 @@
   "name": "c0mpiled-15-factory",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "check": "node --test scripts/factory.test.mjs",
+    "check": "npm run check:factory && npm run check:biome && npm run check:knip && npm run check:duplicates",
+    "check:factory": "node --test scripts/factory.test.mjs",
+    "check:biome": "biome ci --error-on-warnings .",
+    "check:knip": "knip",
+    "check:duplicates": "jscpd .",
+    "format": "biome format --write .",
+    "verify": "npm run check && npm run docs:build",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
@@ -12,5 +21,10 @@
     "setup:gstack": "bash scripts/install-gstack.sh",
     "codex:factory": "bash scripts/run-codex.sh"
   },
-  "devDependencies": { "vitepress": "1.6.4" }
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "jscpd": "5.4.3",
+    "knip": "6.51.1",
+    "vitepress": "1.6.4"
+  }
 }

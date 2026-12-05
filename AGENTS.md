@@ -15,4 +15,4 @@
 - [機密データと外部通信](.agents/rules/security.md)
 - スキルを新規作成・編集する場合は [スキル作成規約](.agents/rules/skill-authoring.md)。
 
-`npm run check` でセットアップ規約を、`npm run docs:build` で工程サイトを検証する。製品側のテストコマンドは実装時に plan と CI へ追加する。
+`npm run check` で Factory のスクリプトと静的品質を検証し、`npm run verify` で工程サイトのビルドまで実行する。製品側のテストコマンドは実装時に plan と CI へ追加する。

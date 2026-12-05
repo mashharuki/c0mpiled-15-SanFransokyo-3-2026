@@ -1,0 +1,17 @@
+{
+  "threshold": 0,
+  "failOnEmpty": true,
+  "minLines": 5,
+  "minTokens": 50,
+  "format": ["javascript", "typescript", "jsx", "tsx", "vue", "bash"],
+  "ignore": [
+    ".agents/**",
+    ".claude/**",
+    ".codegraph/**",
+    ".codex/**",
+    ".factory-local/**",
+    ".serena/**",
+    ".specify/**"
+  ],
+  "reporters": ["console"]
+}

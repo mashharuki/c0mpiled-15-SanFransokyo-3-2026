@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "vitepress": {
+    "entry": [
+      "docs/.vitepress/config.{js,ts,mjs,mts,cjs,cts}",
+      "docs/.vitepress/config/index.{js,ts,mjs,mts,cjs,cts}",
+      "docs/.vitepress/theme/index.{js,ts,mjs,mts,cjs,cts}"
+    ]
+  },
+  "treatConfigHintsAsErrors": true
+}

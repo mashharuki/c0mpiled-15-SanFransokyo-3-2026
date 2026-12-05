@@ -2,10 +2,10 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-for tool in npm git codegraph serena; do
+for tool in npm pnpm git codegraph serena; do
   command -v "$tool" >/dev/null || { echo "Install $tool first. See docs/setup.md." >&2; exit 1; }
 done
-npm ci
+pnpm install --frozen-lockfile
 if [[ -n "$(git config --get core.hooksPath || true)" && "$(git config --get core.hooksPath)" != '.githooks' ]]; then
   echo 'Existing core.hooksPath detected. See docs/setup.md to integrate the checks.' >&2
 else
