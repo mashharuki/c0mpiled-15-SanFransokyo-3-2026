@@ -297,8 +297,6 @@ const order = ["data", "train", "results", "use", "settle"];
 function go(view) {
   demo.step = view;
   $("app").dataset.view = view;
-  $("brand-sub").textContent =
-    view === "projects" ? "Intelligence Exchange" : projectName;
   const step = view === "training" ? "train" : view;
   if (order.indexOf(step) > order.indexOf(demo.reached)) demo.reached = step;
   for (const section of document.querySelectorAll(".view")) {
@@ -319,12 +317,13 @@ function go(view) {
 
 // ---------- 0 · projects ----------
 
-const projectName = "Thermal Sentinel";
+const projectName = "EV Battery Health";
+const projectAbout = "Predict EV battery degradation across the supply chain";
 
 // A finished earlier project (fictional data, same synthetic numbers as the
 // original materials demo). It is read-only: clicking shows its results.
 const caliperLens = {
-  name: "Caliper Lens",
+  name: "Brake Caliper Quality",
   about: "Root cause of brake-caliper housing defects",
   status: ["Completed · live v2", "live"],
   tag: "Completed",
@@ -358,7 +357,7 @@ function thermalSentinel() {
           : ["Collecting data · 3 / 4", "draft"];
   return {
     name: projectName,
-    about: "Predict EV battery degradation across the supply chain",
+    about: projectAbout,
     status,
     tag: "Current project",
     members: members.map(({ name, role, color }, i) => [
@@ -1008,7 +1007,6 @@ async function train() {
       `${Math.min(rounds, completed + 1)} / ${rounds}`;
     $("run-acc").textContent = percent(current);
     $("hub-value").textContent = percent(current);
-    $("kpi-accuracy").textContent = percent(current);
     $("run-tokens").textContent =
       `${compact.format(tokens * progress)} / ${compact.format(tokens)}`;
     $("run-credits").textContent =
@@ -1363,20 +1361,40 @@ function loadState() {
   }
 }
 
+function renderParticipantKpis() {
+  const joined = demo.invites.filter(({ status }) => status === "joined");
+  const invited = demo.invites.length - joined.length;
+  $("pb-name").textContent = projectName;
+  $("pb-about").textContent = projectAbout;
+  $("kpi-participants").textContent = String(members.length + joined.length);
+  $("kpi-participants-sub").textContent = invited
+    ? `${invited} invitation${invited === 1 ? "" : "s"} pending`
+    : members.map(({ name }) => name).join(" · ");
+
+  const contributing = members.filter(({ id }) => id !== me || demo.uploaded);
+  const rows = contributing.reduce((sum, { records }) => sum + records, 0);
+  const bytes = contributing.reduce((sum, { bytes }) => sum + bytes, 0);
+  $("kpi-data").textContent = `${contributing.length} / ${members.length}`;
+  $("kpi-data-sub").textContent = demo.uploaded
+    ? `${compact.format(rows)} rows · ${size(bytes)}`
+    : "Waiting for Toyota";
+
+  const mine = shapley[members.findIndex(({ id }) => id === me)];
+  $("kpi-share").textContent = demo.trained ? percent(mine) : "—";
+  $("kpi-share-sub").textContent = demo.trained
+    ? "Based on your contribution"
+    : "Set after training";
+
+  $("kpi-earned").textContent = money.format(demo.earnedCents / 100);
+  $("kpi-earned-sub").textContent = demo.earnedCents
+    ? "From external licensing"
+    : "No licensing yet";
+}
+
 function render() {
   $("credits").textContent = whole.format(demo.credits);
   renderProjects();
-  $("kpi-members").textContent = `${demo.uploaded ? 4 : 3} / 4`;
-  const [status, tone] = demo.trained
-    ? ["Ready", "good"]
-    : demo.training
-      ? ["Training", "warn"]
-      : ["Not trained", "muted"];
-  $("kpi-status").textContent = status;
-  $("kpi-status").className = tone;
-  if (demo.trained) $("kpi-accuracy").textContent = percent(sharedAccuracy);
-  else if (!demo.training) $("kpi-accuracy").textContent = "—";
-  $("kpi-earned").textContent = money.format(demo.earnedCents / 100);
+  renderParticipantKpis();
   if (!demo.uploading) renderMembers();
   renderInvites();
   renderSetup();
@@ -1419,6 +1437,11 @@ function boot() {
     $("app").hidden = true;
   });
   $("reset").addEventListener("click", restart);
+  $("back").addEventListener("click", (event) => {
+    event.preventDefault();
+    go("projects");
+    render();
+  });
   $("home").addEventListener("click", (event) => {
     event.preventDefault();
     $("project-note").textContent = "";

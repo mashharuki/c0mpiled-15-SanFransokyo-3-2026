@@ -31,7 +31,7 @@
         <div class="site-header__inner">
           <a id="home" class="brand" href="/dashboard" aria-label="All projects">
             <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span><strong>Meridian</strong><small id="brand-sub">Intelligence Exchange</small></span>
+            <span><strong>Meridian</strong><small>Intelligence Exchange</small></span>
           </a>
           <ol class="stepper" aria-label="Progress">
             <li data-step="data"><button class="step" type="button"><span class="stepper__no">1</span>Data</button></li>
@@ -72,11 +72,18 @@
           <p id="project-note" class="muted small" role="status"></p>
         </section>
 
-        <section class="kpis" aria-label="Status">
-          <div><span>Model status</span><strong id="kpi-status" class="muted">Not trained</strong></div>
-          <div><span>Data sources</span><strong id="kpi-members">3 / 4</strong></div>
-          <div><span>Prediction accuracy</span><strong id="kpi-accuracy">—</strong></div>
-          <div><span>Your licensing revenue</span><strong id="kpi-earned">$0.00</strong></div>
+        <nav class="project-bar" aria-label="Breadcrumb">
+          <a id="back" href="/dashboard">← Projects</a>
+          <span aria-hidden="true">/</span>
+          <strong id="pb-name"></strong>
+          <span id="pb-about" class="muted"></span>
+        </nav>
+
+        <section class="kpis" aria-label="Participants">
+          <div><span>Participants</span><strong id="kpi-participants">4</strong><small id="kpi-participants-sub"></small></div>
+          <div><span>Data contributed</span><strong id="kpi-data">3 / 4</strong><small id="kpi-data-sub"></small></div>
+          <div><span>Your ownership share</span><strong id="kpi-share">—</strong><small id="kpi-share-sub"></small></div>
+          <div><span>Your licensing revenue</span><strong id="kpi-earned">$0.00</strong><small id="kpi-earned-sub"></small></div>
         </section>
 
         <!-- 1 · Data -->

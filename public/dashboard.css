@@ -205,6 +205,26 @@
 .kpis div + div {
   border-left: 1px solid var(--line);
 }
+.kpis small {
+  color: var(--dim);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.project-bar a {
+  font-weight: 650;
+}
+.project-bar strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
 .kpis span {
   color: var(--dim);
   font-size: 0.74rem;
@@ -967,6 +987,7 @@
 
 /* ---------- 0 · projects ---------- */
 .app[data-view="projects"] .kpis,
+.app[data-view="projects"] .project-bar,
 .app[data-view="projects"] .stepper {
   display: none;
 }
