@@ -248,6 +248,7 @@ async function copy(text, button) {
 // ---------- demo state (resets on reload) ----------
 
 const initial = () => ({
+  project: "battery",
   step: "projects",
   reached: "data",
   uploaded: false,
@@ -270,8 +271,14 @@ const order = ["data", "train", "results", "use"];
 function go(view) {
   demo.step = view;
   $("app").dataset.view = view;
+  $("app").dataset.project = demo.project;
   const step = view === "training" ? "train" : view;
-  if (order.indexOf(step) > order.indexOf(demo.reached)) demo.reached = step;
+  // Only the battery project has steps; the completed project opens on Use AI.
+  if (
+    demo.project === "battery" &&
+    order.indexOf(step) > order.indexOf(demo.reached)
+  )
+    demo.reached = step;
   for (const section of document.querySelectorAll(".view")) {
     section.hidden = section.dataset.view !== view;
   }
@@ -293,92 +300,25 @@ function go(view) {
 const projectName = "EV Battery Health";
 const projectAbout = "Predict EV battery degradation across the supply chain";
 
-// The completed project is the consortium served by the Converge backend
-// (GET /api/state and /api/evaluations). Without the backend (for example
-// on GitHub Pages) it falls back to the backend's default state, Model V1.
-const palette = ["#83a9f3", "#68e4c2", "#efbd82"];
-const reliabilityFallback = {
-  live: false,
-  version: "Model V1",
-  accuracy: 194 / 240,
-  sampleCount: 240,
-  orgs: [
-    ["MaterialWorks", "Materials data", palette[0], 0.4234],
-    ["Forge Industries", "Expert labels", palette[1], 0.2748],
-    ["Meridian Logistics", "Operational feedback", palette[2], 0.3018],
-  ],
-  capabilities: "Equipment Failure · Delivery Risk",
-  contributions: "8 sample records",
-  audit: "Not checked in this session",
-};
-let reliability = reliabilityFallback;
-
-async function loadReliability() {
-  // Static builds (GitHub Pages) have no backend: keep the fallback.
-  if (document.querySelector('meta[name="converge-api"]')?.content === "none")
-    return;
-  const get = async (path) => {
-    const response = await fetch(path, { signal: AbortSignal.timeout(3000) });
-    if (!response.ok) throw new Error(`${path} ${response.status}`);
-    return response.json();
-  };
-  try {
-    const state = await get("/api/state");
-    const [capability] = state.capabilities;
-    const evaluation = await get(
-      `/api/evaluations?capabilityId=${encodeURIComponent(capability.id)}&versionId=${encodeURIComponent(state.activeVersionId)}`,
-    );
-    const shares = new Map(
-      evaluation.allocations.map(({ organizationId, shareBps }) => [
-        organizationId,
-        shareBps / 10_000,
-      ]),
-    );
-    const verified = state.contributions.filter(({ verified }) => verified);
-    reliability = {
-      live: true,
-      version:
-        state.versions.find(({ id }) => id === state.activeVersionId)?.name ??
-        state.activeVersionId,
-      accuracy: evaluation.fullCorrect / evaluation.sampleCount,
-      sampleCount: evaluation.sampleCount,
-      orgs: state.organizations.map(({ id, name, role }, i) => [
-        name,
-        role,
-        palette[i % palette.length],
-        shares.get(id) ?? 0,
-      ]),
-      capabilities: state.capabilities.map(({ name }) => name).join(" · "),
-      contributions: `${verified.length} / ${state.contributions.length} verified`,
-      audit: state.audit.valid
-        ? `Valid · ${state.audit.count} event${state.audit.count === 1 ? "" : "s"}`
-        : "Invalid",
-    };
-  } catch {
-    reliability = reliabilityFallback;
-  }
-  renderProjects();
-}
+// A finished project Toyota already uses (fictional data). It opens straight
+// into its trained model's chat; training is complete, so no steps to run.
+const reliabilityMembers = [
+  ["Toyota", "Plant maintenance logs", "#f08a8a", 0.221],
+  ["MaterialWorks", "Material properties", "#83a9f3", 0.273],
+  ["Forge Industries", "Bearing fault labels", "#68e4c2", 0.506],
+];
 
 function reliabilityProject() {
   return {
     name: "Industrial Reliability",
-    about: "Predict equipment failures and late deliveries",
-    status: [
-      `${reliability.live ? "Completed" : "Snapshot"} · ${reliability.version}`,
-      reliability.live ? "live" : "sample",
-    ],
-    tag: reliability.live ? "Completed · Converge API" : "Sample snapshot",
-    members: reliability.orgs,
+    about: "Predict equipment failures on production lines",
+    status: ["Completed · in use", "live"],
+    tag: "Published model",
+    members: reliabilityMembers,
     stats: [
-      ["Accuracy", percent(reliability.accuracy)],
-      ["Active model", reliability.version],
-      ["Benchmark", `${reliability.sampleCount} cases`],
-    ],
-    details: [
-      ["Capabilities", reliability.capabilities],
-      ["Contributions", reliability.contributions],
-      ["Audit chain", reliability.audit],
+      ["Accuracy", "85.8%"],
+      ["Data sources", "3 / 3"],
+      ["Model", "Model V2"],
     ],
   };
 }
@@ -406,23 +346,21 @@ function thermalSentinel() {
       ["Accuracy", demo.trained ? percent(sharedAccuracy) : "—"],
       ["Data sources", `${demo.uploaded ? 4 : 3} / 4`],
       [
-        "Your share",
-        demo.trained
-          ? percent(shapley[members.findIndex(({ id }) => id === me)])
-          : "—",
+        "Model",
+        demo.trained ? "Model V1" : demo.training ? "Training…" : "Not trained",
       ],
     ],
   };
 }
 
-function projectCard(project, { featured, onOpen, expanded, openLabel }) {
+function projectCard(project, { featured, onOpen, openLabel }) {
+  // Cards without an action are read-only summaries, not buttons.
   const card = node(
-    "button",
+    onOpen ? "button" : "article",
     undefined,
     featured ? "project project--featured" : "project",
   );
-  card.type = "button";
-  card.setAttribute("aria-expanded", String(Boolean(expanded)));
+  if (onOpen) card.type = "button";
   const head = node("div", undefined, "project__head");
   const title = node("div");
   title.append(
@@ -454,57 +392,13 @@ function projectCard(project, { featured, onOpen, expanded, openLabel }) {
     stats.append(cell);
   }
   card.append(head, node("p", project.about, "muted"), avatars, stats);
-
-  if (expanded) {
-    const details = node("div", undefined, "project__details");
-    const bar = node("div", undefined, "split-bar");
-    splitBar(
-      bar,
-      project.members.map(([, , color, share]) => ({ value: share, color })),
-    );
-    const legend = node("ul", undefined, "legend");
-    legend.append(
-      ...project.members.map(([name, role, color, share]) =>
-        legendRow(
-          color,
-          `${name} · ${role}`,
-          percent(share),
-          name === "Toyota",
-        ),
-      ),
-    );
-    const facts = node("dl", undefined, "project__stats");
-    for (const [term, value] of project.details) {
-      const cell = node("div");
-      cell.append(node("dt", term), node("dd", value));
-      facts.append(cell);
-    }
-    details.append(
-      node("span", "Contribution attribution", "project__label"),
-      bar,
-      legend,
-      facts,
-    );
-    card.append(details);
+  if (onOpen) {
+    card.append(node("span", openLabel ?? "Open project →", "project__open"));
+    card.addEventListener("click", onOpen);
   }
-
-  card.append(
-    node(
-      "span",
-      openLabel ??
-        (featured
-          ? "Open project →"
-          : expanded
-            ? "Hide results ↑"
-            : "View results ↓"),
-      "project__open",
-    ),
-  );
-  card.addEventListener("click", onOpen);
   return card;
 }
 
-let reliabilityOpen = false;
 const draftPalette = ["#83a9f3", "#68e4c2", "#efbd82", "#c58bf0", "#8ad8f0"];
 
 // Projects the user creates: Toyota plus invited partners, waiting for data.
@@ -527,7 +421,7 @@ function draftProject({ name, goal, partners }) {
     stats: [
       ["Accuracy", "—"],
       ["Data sources", `1 / ${partners.length + 1}`],
-      ["Your share", "—"],
+      ["Model", "Not trained"],
     ],
   };
 }
@@ -557,6 +451,18 @@ function closeProjectForm() {
   $("new-project").setAttribute("aria-expanded", "false");
 }
 
+function openProject(id, view) {
+  if (demo.project !== id) {
+    demo.project = id;
+    $("chat").replaceChildren();
+    $("ask").value = "";
+  }
+  renderSuggestions();
+  renderAccess();
+  go(view);
+  render();
+}
+
 function renderProjects() {
   const current = thermalSentinel();
   const completed = reliabilityProject();
@@ -565,16 +471,12 @@ function renderProjects() {
     projectCard(current, {
       featured: true,
       onOpen: () => {
-        go(demo.training ? "training" : demo.reached);
-        render();
+        openProject("battery", demo.training ? "training" : demo.reached);
       },
     }),
     projectCard(completed, {
-      expanded: reliabilityOpen,
-      onOpen: () => {
-        reliabilityOpen = !reliabilityOpen;
-        renderProjects();
-      },
+      openLabel: "Use the model →",
+      onOpen: () => openProject("reliability", "use"),
     }),
     ...drafts.map((project) =>
       projectCard(project, {
@@ -600,16 +502,6 @@ function renderProjects() {
   );
   $("sum-partners").textContent = String(partners.size);
   $("sum-credits").textContent = whole.format(demo.credits);
-  const note = $("project-note");
-  note.replaceChildren();
-  if (reliability.live) {
-    const link = node("a", "Open the evaluation app →");
-    link.href = "/home#evaluation";
-    note.append(
-      "Industrial Reliability is served by the Converge backend. ",
-      link,
-    );
-  }
 }
 
 // ---------- 1 · data ----------
@@ -1225,24 +1117,110 @@ function renderResults() {
 
 // ---------- 4 · use the AI ----------
 
-// One shared model: Toyota can ask about any part of the supply chain. Each
-// suggestion draws on the signal a different member contributed.
-const suggestions = [
-  ["toyota", memberById.toyota.question],
-  ["bosch", "Could sensor inaccuracies be contributing to the degradation?"],
-  ["catl", "Which operating conditions accelerate cell degradation?"],
-  ["infineon", "Could power electronics be adding thermal stress to the pack?"],
-];
-const topics = [
-  ["bosch", /sensor|calibrat|bms|diagnos/],
-  ["catl", /cell|condition|temperat|thermal toler|charge curve|capacity/],
-  ["infineon", /power|inverter|semiconductor|switching|conversion/],
-  ["toyota", /risk|degrad|fleet|vehicle|charg|what should|improve/],
-];
+// One shared model per project: Toyota can ask about any part of the supply
+// chain. Each answer notes which member's contribution it draws on.
+const chatProfiles = {
+  battery: {
+    hint: "What would you like to know about your batteries?",
+    placeholder: "Ask about battery degradation across the supply chain…",
+    who: "Shared battery intelligence",
+    slug: "battery-intel",
+    members: () => members.map(({ name }) => name),
+    insight: () => factors.map(([label]) => label.toLowerCase()).join(", "),
+    // Listed in suggestion order; `rank` sets keyword-matching priority.
+    entries: () =>
+      [
+        [
+          "toyota",
+          memberById.toyota.question,
+          4,
+          /risk|degrad|fleet|vehicle|charg|what should|improve/,
+        ],
+        [
+          "bosch",
+          "Could sensor inaccuracies be contributing to the degradation?",
+          1,
+          /sensor|calibrat|bms|diagnos/,
+        ],
+        [
+          "catl",
+          "Which operating conditions accelerate cell degradation?",
+          2,
+          /cell|condition|temperat|thermal toler|charge curve|capacity/,
+        ],
+        [
+          "infineon",
+          "Could power electronics be adding thermal stress to the pack?",
+          3,
+          /power|inverter|semiconductor|switching|conversion/,
+        ],
+      ].map(([id, question, rank, pattern]) => ({
+        question,
+        rank,
+        pattern,
+        answer: memberById[id].answer,
+        actions: memberById[id].actions,
+        source: id === me ? undefined : memberById[id].name,
+      })),
+  },
+  reliability: {
+    hint: "Which production line should you check first?",
+    placeholder: "Ask about equipment failures across your plants…",
+    who: "Shared reliability intelligence",
+    slug: "equipment-reliability",
+    members: () => reliabilityMembers.map(([name]) => name),
+    insight: () =>
+      "spindle vibration, housing porosity and recent maintenance history",
+    entries: () => [
+      {
+        question:
+          "Which production lines are most at risk of a mechanical failure this month?",
+        rank: 4,
+        pattern: /line|risk|plant|failure|month|first/,
+        answer:
+          "Press line 4 at Plant B has the highest risk (est. 3.1× baseline): rising spindle vibration on housings from casting batch MW-2291. Schedule a bearing inspection within 7 days and hold the remaining parts from that batch.",
+        actions: [
+          "Schedule inspection",
+          "Hold batch MW-2291",
+          "Notify maintenance",
+        ],
+      },
+      {
+        question: "Are material properties linked to the bearing failures?",
+        rank: 1,
+        pattern: /material|porosity|casting|batch|alloy/,
+        answer:
+          "Housings with porosity above 0.8% fail 2.4× more often at high spindle speed. The pattern traces to two casting batches. Tighten the porosity acceptance limit and re-test those batches.",
+        actions: ["Tighten acceptance limit", "Re-test batches"],
+        source: "MaterialWorks",
+      },
+      {
+        question: "Which vibration patterns come before a bearing failure?",
+        rank: 2,
+        pattern: /vibration|bearing|signal|label|pattern|warning/,
+        answer:
+          "A sustained rise of 15% or more in 2–4 kHz vibration over 48 hours precedes 78% of labelled bearing failures, 5–9 days ahead. Use it as an early-warning threshold.",
+        actions: ["Set alert threshold", "Label new events"],
+        source: "Forge Industries",
+      },
+      {
+        question: "How much downtime could we avoid with earlier maintenance?",
+        rank: 3,
+        pattern: /downtime|maintenance|cost|save|avoid|stop/,
+        answer:
+          "Acting on the top 5% of risk alerts would have prevented an estimated 11 of 14 unplanned stops last quarter, about 62 hours of line downtime.",
+        actions: ["Plan maintenance window"],
+      },
+    ],
+  },
+};
+const profile = () => chatProfiles[demo.project] ?? chatProfiles.battery;
 
 function renderSuggestions() {
+  const current = profile();
+  $("ask").placeholder = current.placeholder;
   $("suggestion").replaceChildren(
-    ...suggestions.map(([, question]) => {
+    ...current.entries().map(({ question }) => {
       const chip = node("button", question, "suggestion");
       chip.type = "button";
       chip.addEventListener("click", () => ask(question));
@@ -1252,39 +1230,33 @@ function renderSuggestions() {
   const empty = !$("chat").querySelector(".msg");
   $("suggestion").hidden = !empty;
   if (empty && !$("chat").children.length) {
-    $("chat").append(
-      node(
-        "p",
-        "What would you like to know about your batteries?",
-        "chat__hint",
-      ),
-    );
+    $("chat").append(node("p", current.hint, "chat__hint"));
   }
 }
 
+const possessive = (name) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+
 function answerFor(question) {
+  const current = profile();
+  const entries = current.entries();
   const text = question.toLowerCase();
-  const named = members.find(
-    ({ id, name }) => id !== me && text.includes(name.toLowerCase()),
-  );
-  if (named && !topics.some(([, pattern]) => pattern.test(text))) {
+  const byRank = [...entries].sort((a, b) => a.rank - b.rank);
+  const topic = byRank.find(({ pattern }) => pattern.test(text));
+  const named = current
+    .members()
+    .find((name) => name !== "Toyota" && text.includes(name.toLowerCase()));
+  if (named && !topic) {
     return {
-      text: `${named.name}'s raw data stays private. Shared insight: the strongest predictor is the combination of ${factors
-        .map(([label]) => label.toLowerCase())
-        .join(", ")}.`,
+      text: `${possessive(named)} raw data stays private. Shared insight: the strongest predictor is the combination of ${current.insight()}.`,
     };
   }
-  const suggested = suggestions.find(
-    ([, suggestion]) => suggestion.toLowerCase() === text,
-  );
-  const id =
-    suggested?.[0] ?? topics.find(([, pattern]) => pattern.test(text))?.[0];
-  if (id) {
-    const { answer, actions, name } = memberById[id];
-    return { text: answer, actions, source: id === me ? undefined : name };
+  const match =
+    entries.find((entry) => entry.question.toLowerCase() === text) ?? topic;
+  if (match) {
+    return { text: match.answer, actions: match.actions, source: match.source };
   }
   return {
-    text: `I answer questions about battery degradation using intelligence shared by all four companies. Try: "${suggestions[0][1]}"`,
+    text: `I answer questions using intelligence shared by all ${current.members().length} companies. Try: "${entries[0].question}"`,
   };
 }
 
@@ -1297,7 +1269,7 @@ async function ask(question) {
   chat.append(node("div", question, "msg msg--user"));
   const reply = node("div", undefined, "msg msg--ai");
   const body = node("p", "", "msg__text");
-  reply.append(node("span", "Shared battery intelligence", "msg__who"), body);
+  reply.append(node("span", profile().who, "msg__who"), body);
   chat.append(reply);
   chat.scrollTop = chat.scrollHeight;
 
@@ -1318,7 +1290,7 @@ async function ask(question) {
   reply.append(
     node(
       "small",
-      `${source ? `Draws on ${source}'s contribution · ` : ""}${tokens} tokens · ${((performance.now() - started) / 1000).toFixed(1)}s · illustrative output`,
+      `${source ? `Draws on ${possessive(source)} contribution · ` : ""}${tokens} tokens · ${((performance.now() - started) / 1000).toFixed(1)}s · illustrative output`,
       "msg__meta",
     ),
   );
@@ -1345,14 +1317,15 @@ function submitQuestion() {
 }
 
 const apiBase = "https://api.converge.example/v1";
-const mcpUrl = "https://mcp.converge.example/battery-intel/sse";
-const endpoints = [
-  ["Predict", `POST ${apiBase}/models/battery-intel/predict`],
-  ["Chat", `POST ${apiBase}/chat`],
-  ["MCP", mcpUrl],
-];
 
 function renderAccess() {
+  const { slug } = profile();
+  const mcpUrl = `https://mcp.converge.example/${slug}/sse`;
+  const endpoints = [
+    ["Predict", `POST ${apiBase}/models/${slug}/predict`],
+    ["Chat", `POST ${apiBase}/chat`],
+    ["MCP", mcpUrl],
+  ];
   const key = demo.apiKey;
   $("api-key").textContent = key ?? "No key yet";
   $("key-copy").hidden = !key;
@@ -1376,7 +1349,7 @@ function renderAccess() {
   $("mcp-config").textContent = JSON.stringify(
     {
       mcpServers: {
-        "converge-battery": {
+        [`converge-${slug}`]: {
           url: mcpUrl,
           headers: { Authorization: `Bearer ${key ?? "<API_KEY>"}` },
         },
@@ -1425,8 +1398,10 @@ function loadState() {
 function renderParticipantKpis() {
   const joined = demo.invites.filter(({ status }) => status === "joined");
   const invited = demo.invites.length - joined.length;
-  $("pb-name").textContent = projectName;
-  $("pb-about").textContent = projectAbout;
+  const open =
+    demo.project === "reliability" ? reliabilityProject() : thermalSentinel();
+  $("pb-name").textContent = open.name;
+  $("pb-about").textContent = open.about;
   $("kpi-participants").textContent = String(members.length + joined.length);
   $("kpi-participants-sub").textContent = invited
     ? `${invited} invitation${invited === 1 ? "" : "s"} pending`
@@ -1485,7 +1460,6 @@ function showApp() {
 }
 
 function boot() {
-  loadReliability();
   $("login-form").addEventListener("submit", (event) => {
     event.preventDefault();
     showApp();
