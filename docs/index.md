@@ -4,6 +4,10 @@ Meridian uses each organization's measured AI contribution to allocate simulated
 
 <a href="./app/" target="_self"><strong>Open the live dashboard</strong></a> to explore synthetic projects and sample contribution scores. For backend proof verification, [run the evaluation app locally](setup.md#run-the-local-demo).
 
+<FlowArchitecture />
+
+## Software Factory pipeline
+
 ![Four stages of the Meridian Software Factory. Specify acceptance criteria with Spec Kit, build and review with Codex and gstack, verify in GitHub Actions, and publish the documentation to GitHub Pages. After a failed check, reproduce the failure, record the fix, and run the checks again.](/diagrams/software-factory.svg)
 
 [Open the full-size diagram (editable Draw.io SVG)](/diagrams/software-factory.svg)

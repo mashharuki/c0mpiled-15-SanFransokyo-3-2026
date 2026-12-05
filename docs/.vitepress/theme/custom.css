@@ -1,0 +1,552 @@
+/* Meridian Software Factory — VitePress theme overrides & architectural flow styles */
+
+:root {
+  --vp-font-family-base:
+    "Avenir Next", "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui,
+    sans-serif;
+  --vp-font-family-mono:
+    "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --vp-c-brand-1: #0c7c6a;
+  --vp-c-brand-2: #0a6859;
+  --vp-c-brand-3: #0e8f7a;
+  --vp-c-brand-soft: rgba(14, 143, 122, 0.12);
+
+  --vp-c-bg: #f6f8fb;
+  --vp-c-bg-alt: #eef2f7;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #edf1f7;
+
+  --meridian-data: #0c7c6a;
+  --meridian-data-soft: rgba(12, 124, 106, 0.1);
+  --meridian-data-border: rgba(12, 124, 106, 0.24);
+  --meridian-money: #a85f10;
+  --meridian-money-soft: rgba(168, 95, 16, 0.1);
+  --meridian-money-border: rgba(168, 95, 16, 0.26);
+
+  --meridian-surface: rgba(255, 255, 255, 0.84);
+  --meridian-surface-strong: rgba(255, 255, 255, 0.96);
+  --meridian-border: rgba(15, 23, 42, 0.09);
+  --meridian-border-strong: rgba(15, 23, 42, 0.16);
+  --meridian-grid-dot: rgba(15, 23, 42, 0.075);
+  --meridian-glow-a: rgba(14, 143, 122, 0.09);
+  --meridian-glow-b: rgba(180, 105, 20, 0.07);
+  --meridian-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -14px rgba(15, 23, 42, 0.12);
+}
+
+.dark {
+  --vp-c-brand-1: #68e4c2;
+  --vp-c-brand-2: #8ef0d4;
+  --vp-c-brand-3: #4ad4af;
+  --vp-c-brand-soft: rgba(104, 228, 194, 0.14);
+
+  --vp-c-bg: #0b1019;
+  --vp-c-bg-alt: #0f1623;
+  --vp-c-bg-elv: #131c2b;
+  --vp-c-bg-soft: #121a27;
+
+  --meridian-data: #68e4c2;
+  --meridian-data-soft: rgba(104, 228, 194, 0.12);
+  --meridian-data-border: rgba(104, 228, 194, 0.28);
+  --meridian-money: #efbd82;
+  --meridian-money-soft: rgba(239, 189, 130, 0.12);
+  --meridian-money-border: rgba(239, 189, 130, 0.3);
+
+  --meridian-surface: rgba(18, 26, 39, 0.78);
+  --meridian-surface-strong: rgba(22, 34, 50, 0.92);
+  --meridian-border: rgba(148, 163, 184, 0.15);
+  --meridian-border-strong: rgba(148, 163, 184, 0.28);
+  --meridian-grid-dot: rgba(148, 163, 184, 0.11);
+  --meridian-glow-a: rgba(104, 228, 194, 0.11);
+  --meridian-glow-b: rgba(239, 189, 130, 0.08);
+  --meridian-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25), 0 16px 36px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* Subtle architectural background applied cleanly across all GitHub Pages routes */
+.Layout {
+  position: relative;
+  background-color: var(--vp-c-bg);
+  background-image:
+    radial-gradient(62% 42% at 18% 0%, var(--meridian-glow-a), transparent 70%),
+    radial-gradient(54% 38% at 86% 6%, var(--meridian-glow-b), transparent 72%),
+    radial-gradient(var(--meridian-grid-dot) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+  background-attachment: fixed;
+}
+
+.VPNavBar {
+  backdrop-filter: blur(12px);
+}
+
+.VPNavBar .content-body {
+  background-color: color-mix(in srgb, var(--vp-c-bg) 82%, transparent);
+}
+
+/* Give doc pages comfortable width for architectural diagrams */
+@media (min-width: 1280px) {
+  .VPDoc .content-container {
+    max-width: 880px;
+  }
+}
+
+.vp-doc .meridian-flow {
+  margin: 28px 0 32px;
+}
+
+.meridian-flow__intro {
+  max-width: 660px;
+  margin-bottom: 20px;
+}
+
+.meridian-flow__eyebrow {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc .meridian-flow__intro h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--vp-c-text-1);
+}
+
+.meridian-flow__lead {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+
+.meridian-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.meridian-lane {
+  border-radius: 16px;
+  border: 1px solid var(--meridian-border);
+  background: var(--meridian-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--meridian-shadow);
+  padding: 20px 20px 22px;
+}
+
+.meridian-lane--data {
+  --lane-accent: var(--meridian-data);
+  --lane-soft: var(--meridian-data-soft);
+  --lane-border: var(--meridian-data-border);
+}
+
+.meridian-lane--money {
+  --lane-accent: var(--meridian-money);
+  --lane-soft: var(--meridian-money-soft);
+  --lane-border: var(--meridian-money-border);
+}
+
+.meridian-lane__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--meridian-border);
+}
+
+.meridian-lane__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--lane-accent);
+  background: var(--lane-soft);
+  border: 1px solid var(--lane-border);
+}
+
+.meridian-lane__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lane-accent);
+}
+
+.meridian-lane__titles {
+  flex: 1 1 280px;
+}
+
+.vp-doc .meridian-lane__titles h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--vp-c-text-1);
+}
+
+.meridian-lane__titles p {
+  margin: 3px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--vp-c-text-2);
+}
+
+/* 4-step connected row */
+.vp-doc .meridian-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+@media (min-width: 1200px) {
+  .vp-doc .meridian-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+.vp-doc .meridian-step {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+@media (min-width: 1200px) {
+  .vp-doc .meridian-step {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.meridian-step__card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--meridian-border);
+  background: var(--meridian-surface-strong);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.meridian-step__card:hover {
+  border-color: var(--lane-border);
+  transform: translateY(-1px);
+}
+
+.meridian-step__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.meridian-step__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lane-accent);
+  background: var(--lane-soft);
+  border: 1px solid var(--lane-border);
+}
+
+.meridian-step__num {
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vp-c-text-3);
+}
+
+.vp-doc .meridian-step__card h4 {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--vp-c-text-1);
+}
+
+.meridian-step__card p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: var(--vp-c-text-2);
+  flex: 1;
+}
+
+.meridian-step__tag {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  color: var(--lane-accent);
+  background: var(--lane-soft);
+}
+
+/* Directional flow arrows */
+.meridian-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lane-accent);
+  opacity: 0.82;
+  flex-shrink: 0;
+}
+
+.meridian-connector__h {
+  display: none;
+}
+
+.meridian-connector__v {
+  display: block;
+}
+
+@media (min-width: 1200px) {
+  .meridian-connector {
+    width: 24px;
+  }
+
+  .meridian-connector__h {
+    display: block;
+  }
+
+  .meridian-connector__v {
+    display: none;
+  }
+}
+
+.meridian-connector__line {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  animation: meridian-dash 2.2s linear infinite;
+}
+
+@keyframes meridian-dash {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meridian-connector__line {
+    animation: none;
+  }
+}
+
+/* Bridge connecting Data Flow -> Money Flow */
+.meridian-bridge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.meridian-bridge__line {
+  flex: 1;
+  max-width: 150px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--meridian-border-strong),
+    transparent
+  );
+}
+
+.meridian-bridge__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  background: var(--meridian-surface-strong);
+  border: 1px solid var(--meridian-border-strong);
+}
+
+.meridian-bridge__pill svg {
+  color: var(--vp-c-brand-1);
+}
+
+/* Interactive V1/V2 settlement breakdown inside Money Flow */
+.meridian-split {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--meridian-border);
+}
+
+.meridian-split__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.meridian-split__head strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--vp-c-text-1);
+}
+
+.meridian-split__meta {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+
+.meridian-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--meridian-border-strong);
+  background: var(--vp-c-bg-soft);
+}
+
+.meridian-toggle__btn {
+  border: 0;
+  background: transparent;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.meridian-toggle__btn.is-active {
+  background: var(--meridian-surface-strong);
+  color: var(--vp-c-text-1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.meridian-split__bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--vp-c-bg-soft);
+  margin-bottom: 12px;
+}
+
+.meridian-split__seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.tone-compute {
+  background: #64748b;
+}
+
+.tone-platform {
+  background: #94a3b8;
+}
+
+.tone-mw {
+  background: #3b82f6;
+}
+
+.tone-fi {
+  background: #10b981;
+}
+
+.tone-ml {
+  background: #d97706;
+}
+
+.vp-doc .meridian-split__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 8px 10px;
+}
+
+.vp-doc .meridian-split__legend li {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  grid-template-areas:
+    "dot name amt"
+    ". share amt";
+  align-items: center;
+  column-gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--meridian-border);
+  background: var(--meridian-surface-strong);
+}
+
+.meridian-split__swatch {
+  grid-area: dot;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.meridian-split__name {
+  grid-area: name;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.meridian-split__share {
+  grid-area: share;
+  font-size: 11px;
+  color: var(--vp-c-text-3);
+}
+
+.meridian-split__amt {
+  grid-area: amt;
+  font-family: var(--vp-font-family-mono);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--vp-c-text-1);
+}
+
+.meridian-split__note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
